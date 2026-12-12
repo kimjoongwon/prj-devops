@@ -4,6 +4,8 @@
 #
 # /hdd-2/backup에 있는 데이터를 SSD로 되돌리고 클러스터 VM을 켭니다.
 set -euo pipefail
+# systemd-run 등으로 실행하면 NixOS에서는 PATH가 비어 있으므로 시스템 경로를 직접 잡습니다
+export PATH=/run/wrappers/bin:/run/current-system/sw/bin:${PATH:-}
 
 SRC=/hdd-2/backup
 

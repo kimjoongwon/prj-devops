@@ -73,6 +73,24 @@ nix run github:nix-community/nixos-anywhere -- \
 kexec로 메모리에 설치 환경을 띄운 뒤 SSD를 지우고 설치합니다. 이 보드에는 원격 콘솔이 없어서 네트워크가 돌아오지 않으면 **현장에서 모니터·키보드로 확인**해야 합니다(USB 설치로 전환).
 설치가 끝나면 생성된 `hardware-configuration.nix`를 커밋합니다.
 
+2026-12-12 실제 설치 때는 kexec 직후 SSH가 끊기며 `Kexec failed`로 끝났지만, 서버는 이미 설치 환경(NixOS, root 키 접속)으로 넘어가 있었습니다. 이때는 kexec 단계를 건너뛰고 이어서 진행합니다.
+
+```bash
+nix run github:nix-community/nixos-anywhere -- \
+  --flake .#wally-server \
+  --phases disko,install,reboot \
+  --generate-hardware-config nixos-generate-config ./hardware-configuration.nix \
+  --build-on remote \
+  --target-host root@192.168.0.97
+```
+
+설치 뒤 설정을 바꿀 때는 이 폴더를 서버로 복사해 서버에서 적용합니다.
+
+```bash
+rsync -a --delete --exclude .git ./ wally-server:/home/wally/nixos-config/
+ssh wally-server 'cd ~/nixos-config && sudo nixos-rebuild switch --flake "path:$PWD#wally-server"'
+```
+
 ### 3. 복원 (서버에서)
 
 ```bash

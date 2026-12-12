@@ -117,7 +117,9 @@ in
     path = [
       pkgs.vagrant
       pkgs.openssh
-      config.virtualisation.virtualbox.host.package
+      pkgs.curl # vagrant가 box 갱신 확인에 사용
+      # 시스템에 설치된 VirtualBox(하드닝 래퍼와 짝이 맞는 빌드)를 써야 VM이 켜집니다
+      "/run/current-system/sw"
       "/run/wrappers"
     ];
     environment.HOME = "/home/wally";
