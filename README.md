@@ -591,6 +591,11 @@ spec:
 
 ## 📝 변경 이력
 
+### 2026-12-12
+
+- **Harbor registry 저장소 node-02 이관**: node-01(루트 디스크 65G)에서 registry 데이터 21G가 DiskPressure 축출(Failed 파드 1,578개)을 일으켜, 데이터를 node-02의 수동 PVC `harbor-registry-node02`(openebs-hostpath, 100Gi)로 복사하고 기존 `harbor-registry` PVC를 삭제. node-01 여유 18G→39G. values의 `persistence.persistentVolumeClaim.registry.existingClaim`에 반영했으므로 helm upgrade 시 이 값을 유지할 것
+- **pr-agent 메모리 상향**: limit 512Mi→1Gi, request 128Mi→384Mi (OOMKilled 반복)
+
 ### 2026-10-04
 
 - **스테이징 재활성화 (prod + stg 운영 전환)**: 서비스 4앱(core-api·admin-web·idp-api·idp-web) + plate-db·ingress·secrets-manager가 plate-stg에서 운영 중. 스코프 원칙(운영만: proposal-web·tool-storybook·plate-llm)에 따라 stg 매니페스트 정리. 이미지 태그는 prod와 동일한 SHA-12 GitOps(prj-deploy `stg/<앱>.yaml` + ArgoCD multi-source). 상세: `docs/stg-reactivation-runbook.md`
