@@ -54,7 +54,7 @@ kubectl get pod -n openbao openbao-0
 `cloudflared/cloudflared-tunnel-token`도 OpenBao KV(secret/harbor/admin, secret/cloudflare/production)에서
 ClusterExternalSecret이 동기화한다. 재구축 시에도 unseal 후 자동 회복.
 여전히 수동(클러스터 전체 재구축 시에만 재생성 필요): 각 ns `openbao-token`
-(esc-policy period 토큰 — 생성법은 stg 런북 참조). Jenkins 내부 credentials 원본은 OpenBao에 있다: harbor 로봇(harbor/jenkins-ci KV — 현재 robot$jenkins-ci-build, 2026-10-05 재발급),
+(esc-policy period 토큰, 갱신 장치 없음 — 현재 토큰은 2027-12-12 전후 만료. 생성·재발급법은 stg 런북 참조). Jenkins 내부 credentials 원본은 OpenBao에 있다: harbor 로봇(harbor/jenkins-ci KV — 현재 robot$jenkins-ci-build, 2026-10-05 재발급),
 buzz(devops/buzz-gateway KV), github-app private key(jenkins/github-app KV),
 prj-deploy deploy key(jenkins/prj-deploy-deploy-key KV), GWT 토큰(devops/push-router-gwt KV, 2026-10-05 이관).
 

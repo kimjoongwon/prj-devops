@@ -89,7 +89,11 @@ core-api/idp-api 차트의 **PreSync 마이그레이션 Job**(`migrationJob.enab
 ## 2026-10-04 활성화 중 해결한 사항 (재현 시 참고)
 
 1. **esc-policy 미적용**: OpenBao에 정책이 없어 토큰이 403 → `bao policy write esc-policy scripts/openbao/policies/esc-policy.hcl`
-2. **plate-stg `openbao-token` 시크릿**: `bao token create -policy=esc-policy -orphan -period=168h` 후 k8s Secret 생성 (ESO가 자동 갱신 — 24h는 만료 사고 재발 위험, 2026-10-05 인시던트 이후 168h 권장)
+2. **plate-stg `openbao-token` 시크릿**: `bao token create -policy=esc-policy -orphan -period=8760h` 후 k8s Secret 생성 (plate-prod와 같은 토큰을 쓴다)
+   - **주의: 이 토큰은 아무도 갱신하지 않는다.** ESO의 `tokenSecretRef` 방식은 토큰을 renew하지 않으므로, period 안에 수동 갱신·재발급하지 않으면 만료된다.
+   - 2026-11-18 13:47(UTC) 168h 토큰이 만료돼 plate-prod·plate-stg SecretStore가 403(`auth/token/lookup-self` permission denied)으로 멈췄다. 기존 k8s Secret은 남아 앱은 동작했지만 OpenBao 값 변경이 한 달 가까이 반영되지 않았다.
+   - 2026-12-12 period 8760h 토큰으로 재발급해 복구했다 → **2027-12-12 전에 다시 재발급**해야 한다. 근본 대책은 SecretStore를 쿠버네티스 인증(서비스 계정)으로 바꾸는 것이다.
+   - 재발급 뒤에는 SecretStore·ExternalSecret에 `force-sync` 주석을 붙여 바로 재검증하고, `kubectl get secretstore -A`가 Valid인지 확인한다.
 3. **KV 플레이스홀더**: `core-api/staging`·`idp-api/staging`의 DATABASE_URL/DIRECT_URL=CHANGE_ME → plate-db-stg 접속 URL로 기입.
    NODE_ENV는 `staging` 불가(enum) → **production**. APP_PORT=**3006** (차트 포트와 일치).
    `LOCAL_BOOTSTRAP_*`·SMTP_SECURE·OIDC_STORYBOOK_CLIENT_ID는 idp-api/production에서 복사했었다(최초 부트스트랩 시점 기록).
