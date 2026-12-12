@@ -1,6 +1,6 @@
 # ArgoCD 운영 가이드 — prod + stg · GitHub Webhook
 
-> 2026-10-22 형상 기준 갱신. 파일명은 기존 링크 호환을 위해 유지합니다.
+> 2026-12-12 형상 기준 갱신. 파일명은 기존 링크 호환을 위해 유지합니다.
 > 현재 연결 계약은 [배포 연결 지도](deployment-map.md)이며, 아래 과거 검증 결과는 현재 런타임 상태를 보증하지 않습니다.
 
 ## 목적
@@ -29,10 +29,10 @@
 kubectl -n argocd get application frontend-web-apps
 ```
 
-## 현재 하위 앱 (2026-10-22 형상 기준)
-- prj-deploy 태그 소비 prod 8앱: `core-api-prod`, `admin-web-prod`, `idp-api-prod`, `idp-web-prod`, `proposal-web-prod`, `design-web-prod`, `live-web-prod`, `tool-storybook-prod`
-- prj-deploy 태그 소비 stg 6앱: `core-api-stg`, `admin-web-stg`, `idp-api-stg`, `idp-web-stg`, `dolmen-api-stg`, `dolmen-web-stg`
-- 데이터·미디어: `plate-db-prod`, `plate-db-stg`, `srs-server-prod`(upstream 이미지, prj-deploy 범프 제외)
+## 현재 하위 앱 (2026-12-12 형상 기준)
+- prj-deploy 태그 소비 prod 5앱: `core-api-prod`, `admin-web-prod`, `idp-api-prod`, `idp-web-prod`, `tool-storybook-prod`
+- prj-deploy 태그 소비 stg 4앱: `core-api-stg`, `admin-web-stg`, `idp-api-stg`, `idp-web-stg`
+- 데이터: `plate-db-prod`, `plate-db-stg`
 - 인그레스: `plate-ingress-prod`(ingress-prod.yaml), `pgadmin-prod`, `pgadmin-ingress-prod`
 - 관측/인프라: `grafana-prod`, `loki-prod`, `tempo-prod`, `otel-collector-prod`, `alloy-prod`, `postgres-exporter-prod`, `redis-exporter-prod`, `cloudflared-prod`, `buildkitd`, `buzz-gateway`, `pr-agent`
 - 시크릿·stg 인프라: `openbao-secrets-manager-prod`, `openbao-secrets-manager-stg`, `openbao-cluster-secrets-manager`, `plate-ingress-stg`

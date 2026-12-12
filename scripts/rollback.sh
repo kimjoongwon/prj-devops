@@ -36,7 +36,7 @@ redeploys the previous image. Rollback of N steps reverts the N newest
 "ci(gitops): bump <app> image to <tag>" commits.
 
 Required:
-  --app <name>                 App name (idp-api|idp-web|core-api|admin-web|proposal-web|tool-storybook)
+  --app <name>                 App name (idp-api|idp-web|core-api|admin-web|tool-storybook)
 
 Options:
   --env <prod|stg>             Deploy environment (default: prod). stg는 서비스 앱만 지원
@@ -173,18 +173,18 @@ case "$(printf '%s' "${DEPLOY_ENV}" | tr '[:upper:]' '[:lower:]')" in
 esac
 
 case "${APP_NAME}" in
-  idp-api|idp-web|core-api|admin-web|proposal-web|tool-storybook)
+  idp-api|idp-web|core-api|admin-web|tool-storybook)
     APP_YAML_KEY="${APP_NAME}"
     ;;
   *)
-    fail "Unsupported app '${APP_NAME}'. Allowed: idp-api, idp-web, core-api, admin-web, proposal-web, tool-storybook"
+    fail "Unsupported app '${APP_NAME}'. Allowed: idp-api, idp-web, core-api, admin-web, tool-storybook"
     ;;
 esac
 
-# stg는 서비스 앱만 존재 — proposal-web/tool-storybook은 운영 전용
+# stg는 서비스 앱만 존재 — tool-storybook은 운영 전용
 if [[ "${DEPLOY_ENV}" == "stg" ]]; then
   case "${APP_NAME}" in
-    proposal-web|tool-storybook)
+    tool-storybook)
       fail "App '${APP_NAME}' is prod-only (no stg environment)."
       ;;
   esac

@@ -1,7 +1,7 @@
 # prj-devops — AI 작업 규칙
 
 인프라 IaC 저장소. **main 반영 = GitOps 자동 동기화 대상**. Jenkins·ArgoCD 등 upstream 도구는 수동 Helm 반영.
-현재 연결 계약: [docs/deployment-map.md](docs/deployment-map.md) (2026-10-22 형상 기준, 런타임 상태 별도 검증).
+현재 연결 계약: [docs/deployment-map.md](docs/deployment-map.md) (2026-12-12 형상 기준, 런타임 상태 별도 검증).
 
 ## 인프라 접근 (전체 진입점)
 
@@ -24,9 +24,9 @@
    - 재시작 후: 범프 잡 파라미터 말소 → 실패 1회 후 자동 재등록, push-router는 1회 수동 실행 필요
    - GWT 토큰은 values에 없음(OpenBao→마운트→시드 주입). 로테이션 절차는 credentials-map
 4. 이미지 태그는 `prj-deploy main`의 `prod|stg/<앱>.yaml`이 소유 — 여기서 태그 직접 수정 금지.
-   부모·자식 Application은 prj-devops/prj-deploy 양쪽 `main`을 추적하며, 부모는 환경 exclude 없이 prod 8앱/stg 6앱을 포함한다.
-   stg 빌드는 수동(`BRANCH_NAME=stg`), main push-router는 Storybook 제외 9개 잡 대상이다. Dolmen prod 태그/Application은 없다.
-   범프 allowlist 10앱과 rollback.sh 지원(prod 기존 6앱/stg 기존 4앱)은 다르다. 미지원 롤백은 prj-deploy 범프 커밋을 직접 검토·revert한다.
+   부모·자식 Application은 prj-devops/prj-deploy 양쪽 `main`을 추적하며, 부모는 환경 exclude 없이 태그 소비 prod 5앱/stg 4앱을 포함한다.
+   stg 빌드는 수동(`BRANCH_NAME=stg`), main push-router는 Storybook 제외 4개 잡(core-api·admin-web·idp-api·idp-web) 대상이다.
+   범프 allowlist와 rollback.sh 지원은 동일하다(prod 5앱/stg 4서비스앱). 스크립트가 중단된 롤백은 prj-deploy 범프 커밋을 직접 검토·revert한다.
 5. 알림: 앱별 배포완료/Degraded 구독은 Application의 `notifications.argoproj.io/subscribe.*` annotation.
 6. 변경 후 확인: ArgoCD 앱 Synced+Healthy + (서비스면) Buzz #cicd 알림.
 

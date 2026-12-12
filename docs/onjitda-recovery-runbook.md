@@ -1,10 +1,10 @@
 # onjitda.com 클러스터 복구 런북
 
-작성일: 2026-09-18 (cocdev.co.kr → onjitda.com 전환 작업 기준) · 형상 연결 갱신: 2026-10-22
+작성일: 2026-09-18 (cocdev.co.kr → onjitda.com 전환 작업 기준) · 형상 연결 갱신: 2026-12-12
 
 > VM·DNS·계정·Access·토큰 상태는 당시 운영 기록입니다. 이번 문서 갱신에서 런타임을 재조회하지 않았습니다.
 > 복구 전 OpenBao `secret/docs/overview → endpoints → credentials-map → runbooks/recovery`를 확인합니다.
-> 현재 앱·환경·태그 연결은 [배포 연결 지도](deployment-map.md) 기준이며 prod 8앱/stg 6앱입니다.
+> 현재 앱·환경·태그 연결은 [배포 연결 지도](deployment-map.md) 기준이며 태그 소비 앱은 prod 5앱/stg 4앱입니다.
 
 이 문서는 두 가지를 다룬다.
 
@@ -58,7 +58,7 @@ kubectl get pod -n openbao openbao-0
 `cloudflared/cloudflared-tunnel-token`도 OpenBao KV(secret/harbor/admin, secret/cloudflare/production)에서
 ClusterExternalSecret이 동기화한다. 재구축 시에도 unseal 후 자동 회복.
 여전히 수동(클러스터 전체 재구축 시에만 재생성 필요): 각 ns `openbao-token`
-(esc-policy period 토큰 — 현재 생성·갱신 절차는 OpenBao runbook 확인). Jenkins 내부 credentials 원본은 OpenBao에 있다: harbor 로봇(harbor/jenkins-ci KV — 2026-10-05 당시 robot$jenkins-ci-build 재발급 기록),
+(esc-policy period 토큰, 갱신 장치 없음 — 현재 토큰은 2027-12-12 전후 만료. 생성·재발급법은 stg 런북 참조). Jenkins 내부 credentials 원본은 OpenBao에 있다: harbor 로봇(harbor/jenkins-ci KV — 현재 robot$jenkins-ci-build, 2026-10-05 재발급),
 buzz(devops/buzz-gateway KV), github-app private key(jenkins/github-app KV),
 prj-deploy deploy key(jenkins/prj-deploy-deploy-key KV), GWT 토큰(devops/push-router-gwt KV, 2026-10-05 이관).
 

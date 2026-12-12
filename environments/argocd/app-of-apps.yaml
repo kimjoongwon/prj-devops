@@ -26,7 +26,7 @@ spec:
       # - all:       remove exclude line
       # 2026-10-04: stg 재활성화 — 서비스 4앱(core-api/admin-web/idp-api/idp-web) +
       # plate-db/ingress/secrets-manager가 stg로 함께 운영됨
-      # (proposal-web/tool-storybook/plate-llm은 운영 전용 — stg 매니페스트 없음)
+      # (tool-storybook/plate-llm은 운영 전용 — stg 매니페스트 없음)
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
@@ -42,6 +42,6 @@ spec:
     - name: 'Environment'
       value: 'prod + stg (2026-10-04 stg reactivated — services only)'
     - name: 'Components'
-      value: 'apps: proposal-web, admin-web, core-api, idp-web, idp-api, tool-storybook, plate-db, pgadmin(+ingress), ingress · infra: cloudflared, buildkitd, buzz-gateway, postgres/redis exporter · apm: grafana/tempo/otel/loki/alloy · secrets: openbao(-cluster)-secrets-manager'
+      value: 'apps: admin-web, core-api, idp-web, idp-api, tool-storybook, plate-db, pgadmin(+ingress), ingress · infra: cloudflared, buildkitd, buzz-gateway, postgres/redis exporter · apm: grafana/tempo/otel/loki/alloy · secrets: openbao(-cluster)-secrets-manager'
     - name: 'Namespaces'
       value: 'plate-prod 외 다중(devops-tools, grafana, redis, cloudflared, external-secrets)'

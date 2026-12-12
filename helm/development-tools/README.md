@@ -1,6 +1,6 @@
 # 개발·운영 도구 Helm 관리 기준
 
-2026-10-22 형상 기준. 라이브 릴리스 상태는 별도 확인합니다. [배포 연결 지도](../../docs/deployment-map.md)를 참고합니다.
+2026-12-12 형상 기준. 라이브 릴리스 상태는 별도 확인합니다. [배포 연결 지도](../../docs/deployment-map.md)를 참고합니다.
 
 이 디렉터리는 두 가지 방식으로 운영합니다.
 
@@ -44,6 +44,8 @@ Jenkins Job DSL과 push-router 변경은 [Buzz 연동 문서](../../docs/buzz-ci
 
 - Harbor는 `harbor-admin` secret의 `HARBOR_ADMIN_PASSWORD` 키를 사용하도록 정리했습니다.
 - Harbor 신규 설치 시 `harbor-admin` 및 `harbor-database` secret/bootstrap 값을 먼저 준비해야 합니다.
+- Harbor registry 저장소는 2026-12-12부터 node-02의 수동 PVC `harbor-registry-node02`(openebs-hostpath, 100Gi)를
+  `persistence.persistentVolumeClaim.registry.existingClaim`으로 사용합니다. helm upgrade 시 이 값을 유지합니다.
 - Grafana는 관리자 비밀번호를 Git에 두지 않습니다. 기존 Secret이 있으면 재사용하고, 없으면 chart가 랜덤 초기 비밀번호를 생성합니다.
 - Jenkins agent는 `jenkins-agent` ServiceAccount를 따로 만들고 토큰 자동 마운트를 끕니다.
 - `kubernetes-dashboard`, `fluentd`, `promtail`, `redis` vendor chart는 더 이상 repo에서 관리하지 않습니다.

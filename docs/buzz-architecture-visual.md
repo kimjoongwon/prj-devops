@@ -1,7 +1,7 @@
 # Buzz CI/CD 알림 연동 — 비주얼 아키텍처 가이드
 
 > 운영 절차·시크릿 로테이션·트러블슈팅은 [`docs/buzz-ci-integration.md`](buzz-ci-integration.md) 참조.
-> 현재 연결 구조는 2026-10-22 형상 기준으로 갱신했습니다. 구축 타임라인과 실제 채널 스냅샷은
+> 현재 연결 구조는 2026-12-12 형상 기준으로 갱신했습니다. 구축 타임라인과 실제 채널 스냅샷은
 > 2026-10-03 기록이며 현재 실행 검증은 아닙니다. 상세 지원 경계는 [배포 연결 지도](deployment-map.md)를 봅니다.
 
 ---
@@ -14,7 +14,7 @@ flowchart TB
 
     subgraph JENKINS["Jenkins — devops-tools ns"]
         direction TB
-        BJ["빌드 잡 10종<br/>main 라우터 9종 · Storybook 수동<br/>stg 빌드 수동"]
+        BJ["빌드 잡 5종<br/>main 라우터 4종 · Storybook 수동<br/>stg 빌드 수동"]
         GJ["gitops-prod-image-bump"]
         BN["buzzNotify() 헬퍼<br/>(post / finally 블록)"]
     end
@@ -25,7 +25,7 @@ flowchart TB
         direction TB
         PD["prj-deploy (Git)<br/>prod 또는 stg/앱.yaml 태그 범프"]
         ARGO["ArgoCD<br/>webhook + 폴링 설정 60s"]
-        APPS["태그 소비 앱<br/>prod 8종 · stg 6종"]
+        APPS["태그 소비 앱<br/>prod 5종 · stg 4종"]
     end
 
     NC["🔔 argocd-notifications<br/>controller (argocd ns)"]
@@ -62,9 +62,7 @@ nostr 서명 키는 **buzz-gateway 파드 한 곳에만** 존재한다. 게이�
 
 ---
 
-이 그림의 빌드 잡 수와 배포 앱 수는 다릅니다. Dolmen은 main 라우터에도 등록됐지만 prod 태그와
-Application이 없어 prod 범프가 실패합니다. stg의 두 Dolmen 앱은 수동 빌드로 연결되어 있습니다.
-SRS는 별도 upstream 이미지 App이며 prj-deploy 태그 소비 앱 수에 포함하지 않습니다.
+빌드 잡 5종은 prod 태그 소비 앱 5개와 대응합니다. stg는 서비스 4앱만 연결되며 tool-storybook은 운영 전용입니다.
 
 ## 2. 이벤트 흐름 — 정상 prod 배포 예시 (시퀀스)
 
@@ -182,7 +180,7 @@ flowchart LR
     end
 
     GWX["buzz-gateway"] --- S1
-    JX["Jenkins 앱 빌드 10종 + 범프 잡"] --- S2
+    JX["Jenkins 앱 빌드 5종 + 범프 잡"] --- S2
     NX["notifications controller"] --- S3
     GWX2["buzz-gateway 파드 pull"] --- S4
 
@@ -255,12 +253,12 @@ flowchart TB
         D1["docker/buzz-gateway/<br/>이미지 소스 (Dockerfile·TS 서버)"]
         D2["helm/development-tools/buzz-gateway/<br/>차트 (Deployment·Service)"]
         D3["environments/argocd/apps/buzz-gateway.yaml"]
-        D4["environments/argocd/apps/앱-env.yaml<br/>prod 8앱 · stg 6앱 + SRS 구독"]
+        D4["environments/argocd/apps/앱-env.yaml<br/>prod 5앱 · stg 4앱 구독"]
         D5["helm/…/argocd/values.yaml<br/>notifier·template·trigger"]
         D6["docs/buzz-ci-integration.md<br/>운영 runbook (이 문서의 형제)"]
     end
     subgraph PRJC["prj-core (앱 모노레포)"]
-        C1["앱 빌드 10종 + 범프 Jenkinsfile<br/>buzzNotify() 헬퍼 + finally/post"]
+        C1["앱 빌드 5종 + 범프 Jenkinsfile<br/>buzzNotify() 헬퍼 + finally/post"]
         C2["devops/README.public-ci.md<br/>BUZZ_NOTIFY_URL 문서"]
     end
     subgraph LIVE["클러스터/외부 (Git 밖)"]

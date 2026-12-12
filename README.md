@@ -3,7 +3,7 @@
 Helm 차트·환경 values·ArgoCD Application과 Jenkins 설정을 관리합니다. 애플리케이션 소스는
 `prj-core`, 이미지 태그 상태는 `prj-deploy`가 소유합니다.
 
-> 2026-10-22 형상 소스 기준으로 갱신했습니다. 클러스터·Jenkins·Harbor·Buzz의 현재 실행 상태를
+> 2026-12-12 형상 소스 기준으로 갱신했습니다. 클러스터·Jenkins·Harbor·Buzz의 현재 실행 상태를
 > 확인한 기록은 아닙니다. 과거 구축·검증 결과는 아래 변경 이력과 각 문서의 날짜를 따릅니다.
 
 ## 배포 구조
@@ -38,29 +38,21 @@ prj-devops main의 차트·values + prj-deploy main의 태그 → Kubernetes →
 | admin-web | ✅ | ✅ | `onjitda.com/`, `/admin` · `stg.onjitda.com/`, `/admin` |
 | idp-api | ✅ | ✅ | `idp.onjitda.com/api`, `/oidc` · `idp-stg.onjitda.com/api`, `/oidc` |
 | idp-web | ✅ | ✅ | `idp.onjitda.com/`, `idp-stg.onjitda.com/` |
-| proposal-web | ✅ | — | `onjitda.com/proposal` |
-| design-web | ✅ | — | `onjitda.com/design` |
-| live-web | ✅ | — | `onjitda.com/live` |
 | tool-storybook | ✅ | — | `onjitda.com/story`, `/storybook` |
-| dolmen-api | — | ✅ | dolmen-web의 API Route Handler를 통해 내부 서비스 호출 |
-| dolmen-web | — | ✅ | `stg.onjitda.com/dolmen` |
 
-`prj-deploy` 태그를 소비하는 Application은 **prod 8개, stg 6개**입니다. 이 외 `plate-db`,
+`prj-deploy` 태그를 소비하는 Application은 **prod 5개, stg 4개**입니다. 이 외 `plate-db`,
 `ingress`, OpenBao 시크릿 동기화, 관측·개발 도구가 함께 정의되어 있습니다.
-`live-web`의 미디어 백엔드인 `srs-server-prod`는 upstream 고정 이미지이며 태그 범프 대상이 아닙니다.
+2026-12-12 운영 종료한 앱의 인프라(차트·Application·Ingress 경로·잡·태그 파일)는 삭제되었습니다.
 `plate-llm`은 차트만 남아 있고 Application은 없습니다. 과거 `plate-cache` 차트/Application도 현재 없습니다.
 
 ## 빌드·롤백의 현재 한계
 
-- Job DSL은 앱 빌드 잡 10개를 선언합니다. `push-router`는 `prj-core main` push만 처리하고
-  Storybook을 제외한 9개 잡을 경로로 매칭합니다. Storybook과 stg 빌드는 수동 실행합니다.
-- Dolmen 두 잡은 main 라우터에도 있으나 **prod 태그 파일/Application이 없습니다**.
-  main 빌드가 실행되어도 prod 배포 경로가 완성되지 않으며 범프는 파일 부재로 실패합니다.
-- 범프 스크립트의 앱 allowlist는 10개지만 실제 환경 지원은 위 표의 파일·Application 쌍으로
-  판단합니다. `live-web --env stg`도 태그 파일이 없어 실패합니다.
-- `scripts/rollback.sh`는 prod 기존 6앱(core-api/admin-web/idp-api/idp-web/proposal-web/tool-storybook),
-  stg 기존 4서비스앱만 지원합니다. design/live/Dolmen은 `prj-deploy`의 해당 범프 커밋을
-  직접 검토하고 revert합니다. [범프·롤백 가이드](docs/jenkins-gitops-image-bump.md)에 절차가 있습니다.
+- Job DSL은 앱 빌드 잡 5개(위 표의 앱)를 선언합니다. `push-router`는 `prj-core main` push만 처리하고
+  Storybook을 제외한 4개 잡을 경로로 매칭합니다. Storybook과 stg 빌드는 수동 실행합니다.
+- 범프 스크립트와 `scripts/rollback.sh`의 앱 allowlist는 위 표의 5개 앱이며, 둘 다 prod 5앱과
+  stg 4서비스앱을 지원합니다. 절차는 [범프·롤백 가이드](docs/jenkins-gitops-image-bump.md)에 있습니다.
+- prj-core `devops/`에는 운영 종료 앱의 Jenkinsfile과 범프 잡 `APP_NAME` 선택지가 남아 있을 수 있습니다.
+  배포 경로는 아니며 범프 스크립트가 거부합니다.
 - 같은 SHA 태그로 재범프하면 no-op입니다. 범프 잡 재실행만으로 파드 재시작을 보장하지 않습니다.
 
 ## 저장소 구조
@@ -152,7 +144,7 @@ Prometheus의 scrape 설정은 [upstream 차트 values](helm/development-tools/p
 | [배포 연결 지도](docs/deployment-map.md) | 저장소·브랜치·앱 환경·기능 한계의 현재 형상 기준 |
 | [ArgoCD·webhook 운영](docs/argocd-prod-only-webhook-manual.md) | prod+stg 부모 앱, webhook·폴링·서명 검증 |
 | [이미지 범프·롤백](docs/jenkins-gitops-image-bump.md) | Jenkins 권한 분리, 스크립트 지원 범위, revert |
-| [STG 운영 런북](docs/stg-reactivation-runbook.md) | 수동 stg 빌드, Dolmen 경로, 재활성화 이력 |
+| [STG 운영 런북](docs/stg-reactivation-runbook.md) | 수동 stg 빌드, ESO 토큰 재발급, 재활성화 이력 |
 | [Buzz 알림 연동](docs/buzz-ci-integration.md) | 알림 구독·토큰 동기화·검증 |
 | [Buzz 아키텍처](docs/buzz-architecture-visual.md) | 이벤트·스레드 흐름과 과거 검증 스냅샷 |
 | [빌드 속도 런북](docs/jenkins-build-speed-runbook.md) | 현 BuildKit 구성과 과거 Podman·캐시 전환 기록 |
@@ -160,6 +152,14 @@ Prometheus의 scrape 설정은 [upstream 차트 values](helm/development-tools/p
 | [클러스터 복구](docs/onjitda-recovery-runbook.md) | 재부팅·OpenBao·터널 복구와 도메인 이전 기록 |
 
 ## 📝 변경 이력
+
+### 2026-12-12
+
+- **운영 종료 앱 인프라 삭제**: design·cover-letter·proposal·live·srs-server·dolmen 7개 앱의 차트·Application·Ingress 경로·Jenkins 잡·범프 allowlist와 dolmen 런북을 삭제했습니다. 태그 소비 앱은 prod 5개(core-api·admin-web·idp-api·idp-web·tool-storybook), stg 4개(서비스 4앱)입니다.
+- **Harbor registry 저장소 node-02 이관**: node-01(루트 디스크 65G)에서 registry 데이터 21G가 DiskPressure 축출(Failed 파드 1,578개)을 일으켜, 데이터를 node-02의 수동 PVC `harbor-registry-node02`(openebs-hostpath, 100Gi)로 복사하고 기존 `harbor-registry` PVC를 삭제. node-01 여유 18G→39G. values의 `persistence.persistentVolumeClaim.registry.existingClaim`에 반영했으므로 helm upgrade 시 이 값을 유지할 것
+- **pr-agent 메모리 상향**: limit 512Mi→1Gi, request 128Mi→384Mi (OOMKilled 반복)
+- **ESO용 OpenBao 토큰**: 자동 갱신 장치가 없으며 현재 토큰은 2027-12-12 전후 만료됩니다. 재발급 절차는 [STG 운영 런북](docs/stg-reactivation-runbook.md)에 있습니다.
+- PR #1의 문서 개편(배포 연결 지도 등)을 위 현재 구성 기준으로 정합했습니다.
 
 ### 2026-10-22
 

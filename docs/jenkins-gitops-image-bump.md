@@ -1,6 +1,6 @@
 # Jenkins GitOps 이미지 범프·롤백 가이드
 
-갱신: 2026-10-22 형상 소스 기준. 앱·환경 전체 연결은 [배포 연결 지도](deployment-map.md)를 봅니다.
+갱신: 2026-12-12 형상 소스 기준. 앱·환경 전체 연결은 [배포 연결 지도](deployment-map.md)를 봅니다.
 이 문서의 명령은 운영 절차이며, 이번 갱신에서 Jenkins 실행·Git push·클러스터 변경을 수행한 것은 아닙니다.
 
 ## 저장소 책임
@@ -18,17 +18,22 @@
 
 | 환경 | 태그 파일·Application이 연결된 앱 |
 |---|---|
-| prod | core-api, admin-web, idp-api, idp-web, proposal-web, design-web, live-web, tool-storybook |
-| stg | core-api, admin-web, idp-api, idp-web, dolmen-api, dolmen-web |
+| prod | core-api, admin-web, idp-api, idp-web, tool-storybook |
+| stg | core-api, admin-web, idp-api, idp-web |
 
-`scripts/jenkins/update-gitops-image-tag.sh`와 범프 Jenkinsfile의 앱 allowlist는 10개입니다.
-실제 지원은 위 표의 기존 파일 쌍을 따릅니다. 스크립트는 파일을 새로 만들지 않습니다.
-proposal/design/Storybook의 stg는 명시적으로 차단하고, live-web stg·Dolmen prod는 파일 부재로 실패합니다.
-`push-router`가 Dolmen main 잡도 호출하는 불일치는 [연결 지도](deployment-map.md#앱환경-매트릭스)에 기록했습니다.
+`scripts/jenkins/update-gitops-image-tag.sh`와 `scripts/rollback.sh`의 앱 allowlist는 위 5개 앱이며,
+`tool-storybook --env stg`는 운영 전용으로 명시적으로 거부합니다. 옵션 없는 범프는 기존 태그 파일만 수정합니다.
+`--initialize`(누락된 태그 파일 최초 생성 요청)는 현재 허용된 앱·환경 조합이 없어 항상 거절됩니다.
+새 앱을 최초 등록할 때는 Harbor의 실제 SHA-12 이미지를 확인한 뒤 `prj-deploy` 태그 파일을 PR로 먼저 생성합니다.
+
+prj-core `devops/Jenkinsfile.gitops-update`의 `APP_NAME` 선택지와 `devops/` 아래 Jenkinsfile에는
+운영 종료 앱 항목이 남아 있을 수 있습니다. 이런 앱을 선택해도 범프 스크립트 allowlist에서 거부되며,
+정리는 prj-core 소유 변경입니다.
 
 ## Jenkins 실행 경로
 
-1. `prj-core main` push는 Jenkins `push-router`가 경로를 매칭해 Storybook 제외 9개 잡을 호출합니다.
+1. `prj-core main` push는 Jenkins `push-router`가 경로를 매칭해 core-api·admin-web·idp-api·idp-web
+   빌드 잡을 호출합니다(Job DSL의 앱 빌드 잡은 이 4개와 `tool-storybook-build`).
    stg와 Storybook은 해당 빌드 잡을 수동 실행합니다. stg는 `BRANCH_NAME=stg`,
    `TRUSTED_DEPLOYMENT=true`를 사용하고 실제 체크아웃 SHA를 확인합니다.
 2. 빌드/Harbor push 성공 후 `/gitops-prod-image-bump`에 `APP_NAME`, `IMAGE_TAG`,
@@ -46,7 +51,7 @@ Jenkins Helm/JCasC 재적용 시 선언적 파라미터가 지워지는 과거 �
 파라미터 재등록을 확인합니다. push-router는 GWT 트리거 등록을 위한 1회 수동 실행이 필요할 수 있습니다.
 
 [`Jenkinsfile.gitops-prod-example.groovy`](../scripts/jenkins/Jenkinsfile.gitops-prod-example.groovy)는
-기존 prod 6앱·PAT 방식의 참고용 골격입니다. 실제 잡의 앱 목록·권한·yq 설치 순서 기준으로 복사하지 않습니다.
+prod 범프용 PAT 방식의 참고용 골격입니다. 실제 잡의 앱 목록·권한·yq 설치 순서 기준으로 복사하지 않습니다.
 
 ## 범프 스크립트
 
@@ -64,6 +69,9 @@ Jenkins Helm/JCasC 재적용 시 선언적 파라미터가 지워지는 과거 �
   --workdir /path/to/prj-deploy --dry-run
 ```
 
+스크립트의 로컬 회귀 검증은 `python3 scripts/jenkins/test-update-gitops-image-tag.py`입니다.
+테스트는 임시 Git 저장소에서만 동작하며 운영 태그 파일을 만들거나 원격 저장소에 push하지 않습니다.
+
 ## 롤백
 
 롤백 대상은 **prj-deploy main의 범프 커밋**입니다. 앱 소스 브랜치를 되돌리는 작업과 구분합니다.
@@ -71,9 +79,9 @@ Jenkins Helm/JCasC 재적용 시 선언적 파라미터가 지워지는 과거 �
 
 ### rollback.sh 지원 앱
 
-- prod: core-api, admin-web, idp-api, idp-web, proposal-web, tool-storybook.
+- prod: core-api, admin-web, idp-api, idp-web, tool-storybook.
 - stg: core-api, admin-web, idp-api, idp-web.
-- design-web, live-web, dolmen-api, dolmen-web은 현재 allowlist에 없어 거부됩니다.
+- 그 외 앱은 allowlist에 없어 거부됩니다.
 
 ```bash
 # 먼저 revert 결과를 확인
@@ -89,19 +97,19 @@ Jenkins Helm/JCasC 재적용 시 선언적 파라미터가 지워지는 과거 �
 스크립트는 최신 일치 범프부터 revert합니다. 현재 태그가 범프 태그와 다르거나 범프가 다른 파일도
 변경했다면 중단합니다. `--force`로 검토를 대신하지 않습니다.
 
-### 미지원 앱 수동 revert
+### 스크립트 밖 수동 revert
 
-깨끗한 prj-deploy 작업 브랜치에서 대상 파일과 범프 커밋을 먼저 확인합니다.
-다음 예시는 stg Dolmen web이며 prod design/live도 해당 경로로 바꿔 적용합니다.
+스크립트가 중단된 경우(여러 파일을 바꾼 범프 등) 깨끗한 prj-deploy 작업 브랜치에서
+대상 파일과 범프 커밋을 먼저 확인합니다. 다음 예시는 stg core-api입니다.
 
 ```bash
 git fetch origin
-git log origin/main -- stg/dolmen-web.yaml
+git log origin/main -- stg/core-api.yaml
 git show --stat <범프-커밋>
-git show <범프-커밋> -- stg/dolmen-web.yaml
+git show <범프-커밋> -- stg/core-api.yaml
 # 해당 태그 파일만 바꾼 범프이며 후속 태그와 충돌하지 않는지 확인 후
 git revert <범프-커밋>
-git diff HEAD^ HEAD -- stg/dolmen-web.yaml
+git diff HEAD^ HEAD -- stg/core-api.yaml
 ```
 
 검토한 revert를 저장소의 변경 절차에 따라 main에 반영하고 ArgoCD·파드·Buzz를 검증합니다.

@@ -1,18 +1,18 @@
 # AI 자율 개발·배포 파이프라인 — 설계·구축 문서
 
-작성: 2026-10-05 · 형상 대조 갱신: 2026-10-22 (구축·검증 이력은 당시 기록)
+작성: 2026-10-05 · 형상 대조 갱신: 2026-12-12 (구축·검증 이력은 당시 기록)
 원본 논의: ZCode 세션 2026-10-04~05
 
-## 현재 형상과 검증 경계 (2026-10-22)
+## 현재 형상과 검증 경계 (2026-12-12)
 
 - 현재 배포 계약은 [배포 연결 지도](deployment-map.md)를 기준으로 합니다. prj-deploy 태그를
-  소비하는 앱은 prod 8개, stg 6개이며 stg에 Dolmen 두 앱이 추가되어 있습니다.
+  소비하는 앱은 prod 5개(core-api·admin-web·idp-api·idp-web·tool-storybook), stg 4개(서비스 4앱)입니다.
 - push-router는 prj-core main push만 경로 매칭합니다. stg 머지는 자동 빌드를 시작하지 않아
   `BRANCH_NAME=stg` 수동 실행이 필요합니다. Storybook도 수동 실행입니다.
 - ArgoCD 부모·자식은 prj-devops/prj-deploy main을 추적하고 환경은 prod/stg 태그 디렉터리로
   선택합니다. 부모는 `directory.exclude` 없이 양 환경을 포함합니다.
-- Dolmen main 라우터 등록과 prod 태그/Application 부재, 범프 10앱과 rollback.sh 지원 범위 차이는
-  연결 지도에 명시했습니다. 이 문서 갱신은 기능 변경이나 해당 불일치 해결을 포함하지 않습니다.
+- 범프 스크립트와 rollback.sh의 지원 앱은 위 태그 소비 앱과 같습니다. 세부 지원 범위는 연결 지도에 있습니다.
+  이 문서 갱신은 기능 변경을 포함하지 않습니다.
 - 아래 Phase 완료·브랜치 보호·리뷰 서비스 상태는 2026-10-05 구축 기록입니다. GitHub 보호규칙,
   PR #1, z.ai 잔액, 클러스터 서비스·Buzz 실행 상태는 이번에 재확인하지 않았습니다.
   계정·토큰의 현 상태는 OpenBao `credentials-map`과 서비스에서 확인합니다.

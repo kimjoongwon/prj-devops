@@ -26,6 +26,9 @@ ingress:
     nginx.ingress.kubernetes.io/ssl-redirect: "true" # HTTP -> HTTPS 리다이렉트 (TLS 인그레스의 nginx 기본동작과 동일하게 명시)
     nginx.ingress.kubernetes.io/proxy-read-timeout: "120" # 업스트림 응답 대기 (기본 60s → 장기 요청/SSE 보호)
     nginx.ingress.kubernetes.io/proxy-send-timeout: "120" # 업스트림 전송 대기
+    # 실제 컨트롤러(NGINX Inc)는 nginx.org 키를 읽는다. 긴 모델 대기 중 SSE를 유지한다.
+    nginx.org/proxy-read-timeout: "120s"
+    nginx.org/proxy-send-timeout: "120s"
     nginx.ingress.kubernetes.io/proxy-body-size: "10m" # 요청 본문 상한 (기본 1m → 업로드 413 방지)
     acme.cert-manager.io/http01-edit-in-place: "true"
   hosts:
@@ -45,39 +48,6 @@ ingress:
           backend:
             service:
               name: tool-storybook-prod
-              port:
-                number: 80
-        # /proposal prefix -> proposal landing
-        - path: /proposal
-          pathType: Prefix
-          backend:
-            service:
-              name: proposal-web-prod
-              port:
-                number: 80
-        # /design prefix -> design link directory
-        - path: /design
-          pathType: Prefix
-          backend:
-            service:
-              name: design-web-prod
-              port:
-                number: 80
-        # /live-stream prefix -> SRS 미디어 서버(HTTP-FLV/HLS). SRS가 접두 경로를 직접 서빙하므로 재작성 없음.
-        # /live보다 긴 접두라 nginx 최장 일치로 우선 매칭된다.
-        - path: /live-stream
-          pathType: Prefix
-          backend:
-            service:
-              name: srs-server-prod
-              port:
-                number: 8080
-        # /live prefix -> live commerce demo
-        - path: /live
-          pathType: Prefix
-          backend:
-            service:
-              name: live-web-prod
               port:
                 number: 80
         # 기본 진입 경로

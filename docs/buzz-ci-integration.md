@@ -2,7 +2,7 @@
 
 > 아키텍처·이벤트 흐름을 그림으로 보려면 **[`docs/buzz-architecture-visual.md`](buzz-architecture-visual.md)**.
 
-> 2026-10-22 형상 기준 갱신. 현재 앱 연결은 [배포 연결 지도](deployment-map.md)를 봅니다.
+> 2026-12-12 형상 기준 갱신. 현재 앱 연결은 [배포 연결 지도](deployment-map.md)를 봅니다.
 > 아래 2026-10-03 구축·검증 결과와 채널·계정 정보는 당시 기록이며 현재 런타임을 재확인하지 않았습니다.
 
 ## 목적
@@ -17,7 +17,7 @@ Slack을 대체한다. Jenkins 쪽에는 플러그인을 추가하지 않는다(
 ## 아키텍처
 
 ```
-[prj-core 앱 빌드 10종 + 범프 Jenkinsfile]                 [ArgoCD notifications controller]
+[prj-core 앱 빌드 5종 + 범프 Jenkinsfile]                  [ArgoCD notifications controller]
   post/finally: buzzNotify()                   trigger.on-buzz-deployed / on-buzz-degraded
         │ curl/wget POST                             │ webhook notifier
         │ Authorization: Bearer <token>              │ Bearer $buzz-gateway-token
@@ -40,8 +40,8 @@ Slack을 대체한다. Jenkins 쪽에는 플러그인을 추가하지 않는다(
 | 게이트웨이 Helm 차트 | `helm/development-tools/buzz-gateway/` (로컬 관리 차트 — buildkitd와 같은 범주) |
 | 게이트웨이 ArgoCD App | `environments/argocd/apps/buzz-gateway.yaml` (ns: devops-tools) |
 | ArgoCD notifier/템플릿/트리거 | `helm/development-tools/argocd/values.yaml` → `notifications.*` |
-| 앱 배포 알림 구독 | Application의 `notifications.argoproj.io/subscribe.*` annotation — 태그 소비 prod 8앱 + stg 6앱, 별도 SRS prod App |
-| Jenkins 알림 호출 | prj-core `devops/Jenkinsfile.*`의 `buzzNotify()` (앱 빌드 10종 + 범프 잡) |
+| 앱 배포 알림 구독 | Application의 `notifications.argoproj.io/subscribe.*` annotation — 태그 소비 prod 5앱 + stg 4앱 |
+| Jenkins 알림 호출 | prj-core `devops/Jenkinsfile.*`의 `buzzNotify()` (Job DSL 앱 빌드 잡 5종 + 범프 잡) |
 | 게이트웨이 API 문서 | `docker/buzz-gateway/README.md` |
 
 ## 사전 준비 (1회성, 수동)
@@ -162,15 +162,15 @@ sync는 `oncePer: revisions` 중복제거로 재발송되지 않는다.
   게이트웨이(≥0.1.2)가 스레드 매핑을 보관한다(재시작 시 매핑 유실 — 알림은 끊기지 않고 스레드만 풀림).
 - **실패 자동 진단**: 빌드/범프 실패 알림에 @ZCode가 멘션된다.
   진단 절차는 `~/.buzz/GUIDES/CICD_ALERT_DIAGNOSIS.md`(ZCode 러북).
-- **빌드 잡 형상 관리**: 현재 앱 빌드 잡 10종이 Job DSL의 `app-build-jobs`로 선언된다.
+- **빌드 잡 형상 관리**: 현재 앱 빌드 잡 5종(core-api·admin-web·idp-api·idp-web·tool-storybook)이 Job DSL의 `app-build-jobs`로 선언된다.
   실행 Jenkinsfile은 prj-core가 소유하고, main 자동 라우터와 수동 실행은 [연결 지도](deployment-map.md#자동수동-경로)를 따른다.
 - **빌드 자동 트리거(폴링)는 시험 후 제거**했다 — lightweight checkout에서 includedRegions가
   무시되어 모든 커밋에 발화하고, full checkout 전환 후에도 연쇄 발화가 관찰됐다.
 - **자동 트리거는 GitHub webhook + 경로 라우팅으로 재개(2026-10-04)**:
   `onjitda.com/api/jenkins-webhook`(Prefix 우회 경로) → argocd-webhook nginx →
   Jenkins GWT → **push-router 잡**이 push payload의 변경 파일을 apps regions로 매칭해
-  해당 앱 빌드 잡만 `build job` 트리거한다(현재 9종, Storybook 제외).
-  Dolmen main은 prod 태그/Application이 없어 범프가 완결되지 않는다. stg 빌드는 수동이다.
+  해당 앱 빌드 잡만 `build job` 트리거한다(현재 4종, Storybook 제외).
+  stg 빌드는 수동이다.
   - 웹훅: prj-core 저장소 1개, `push` 이벤트만, 토큰은 GWT URL 쿼리(jenkins/values.yaml
     `push-router-job`과 GitHub 웹훅 URL이 같은 토큰을 공유 — 로테이션 시 양쪽 갱신).
   - 잡 regions와 push-router의 매핑은 수동 동기화 — app-build-jobs DSL 변경 시 함께 고칠 것.

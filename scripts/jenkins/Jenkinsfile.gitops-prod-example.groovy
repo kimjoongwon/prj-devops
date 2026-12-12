@@ -12,7 +12,7 @@ pipeline {
   parameters {
     choice(
       name: 'APP_NAME',
-      choices: ['idp-api', 'idp-web', 'core-api', 'admin-web', 'proposal-web', 'tool-storybook'],
+      choices: ['idp-api', 'idp-web', 'core-api', 'admin-web', 'tool-storybook'],
       description: 'prj-deploy prod/<앱>.yaml 의 image.tag를 갱신할 앱 이름'
     )
     string(

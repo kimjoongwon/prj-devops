@@ -1,12 +1,12 @@
 # Jenkins 빌드 속도 개선 운영 런북
 
-> 2026-10-22 형상 대조 갱신. **1~3절은 폐기·완료된 전환의 역사 기록**이며 재실행 절차가 아닙니다.
+> 2026-12-12 형상 대조 갱신. **1~3절은 폐기·완료된 전환의 역사 기록**이며 재실행 절차가 아닙니다.
 > 4절은 현재 BuildKit 구성과 파일럿 이력을 함께 다룹니다. 클러스터·Jenkins 실행 상태는 이번에 조회하지 않았습니다.
 > 배포 환경과 태그 연결은 [배포 연결 지도](deployment-map.md)를 기준으로 합니다.
 
 ## 현재 기준
 
-- 앱 빌드 10종은 prj-core Jenkinsfile의 원격 `buildctl` 경로를 사용합니다.
+- Job DSL의 앱 빌드 잡 5종(core-api·admin-web·idp-api·idp-web·tool-storybook)은 prj-core Jenkinsfile의 원격 `buildctl` 경로를 사용합니다.
 - BuildKit 형상은 `helm/development-tools/buildkitd/values.yaml`: rootless v0.33.0·digest 고정,
   `devops-tools`, `buildkit-cache-pvc` 50Gi/RWO/openebs-hostpath, 서비스 TCP 1234입니다.
 - 원격 push 인증은 클라이언트가 전달합니다. OpenBao 원본과 데몬의 `buildkit-registry-config`,
@@ -14,7 +14,7 @@
   데몬 시크릿 하나만 교체하면 push 인증이 해결되지 않습니다. 원본·소비처 짝은 OpenBao `credentials-map` 기준입니다.
 - `plate-cache` 차트/Application과 `pnpm-store-pvc` 선언은 삭제되었습니다.
   현재 prj-core `Jenkinsfile.public-ci`는 파드 수명의 `emptyDir`(10Gi)을 pnpm 스토어로 사용합니다.
-- 본 문서의 Podman v4/v5, 과거 6앱 수, 캐시 PVC 생성·파일럿 잡 생성 명령은 당시 전환을 설명합니다.
+- 본 문서의 Podman v4/v5, 당시 앱 수, 캐시 PVC 생성·파일럿 잡 생성 명령은 당시 전환을 설명합니다.
 
 ## 전환 당시 목적
 
