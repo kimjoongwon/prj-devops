@@ -50,55 +50,6 @@ ingress:
               name: tool-storybook-prod
               port:
                 number: 80
-        # /proposal prefix -> proposal landing
-        - path: /proposal
-          pathType: Prefix
-          backend:
-            service:
-              name: proposal-web-prod
-              port:
-                number: 80
-        # 접두 경로를 보존해 비루트 nginx로 전달한다.
-        - path: /cover-letter
-          pathType: Prefix
-          backend:
-            service:
-              name: cover-letter-web-prod
-              port:
-                number: 80
-        # /design prefix -> design link directory
-        - path: /design
-          pathType: Prefix
-          backend:
-            service:
-              name: design-web-prod
-              port:
-                number: 80
-        # /live-stream prefix -> SRS 미디어 서버(HTTP-FLV/HLS). SRS가 접두 경로를 직접 서빙하므로 재작성 없음.
-        # /live보다 긴 접두라 nginx 최장 일치로 우선 매칭된다.
-        - path: /live-stream
-          pathType: Prefix
-          backend:
-            service:
-              name: srs-server-prod
-              port:
-                number: 8080
-        # /live prefix -> live commerce demo
-        - path: /live
-          pathType: Prefix
-          backend:
-            service:
-              name: live-web-prod
-              port:
-                number: 80
-        # /dolmen/api/* 는 Dolmen Web의 Next rewrite가 Dolmen API로 프록시한다.
-        - path: /dolmen
-          pathType: Prefix
-          backend:
-            service:
-              name: dolmen-web-prod
-              port:
-                number: 80
         # 기본 진입 경로
         - path: /
           pathType: Prefix

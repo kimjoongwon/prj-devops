@@ -21,16 +21,12 @@ GitOps 기반의 Kubernetes 배포 인프라로, Helm과 ArgoCD를 활용한 선
 
 | 환경 | 앱 이미지·Application 지원 |
 | --- | --- |
-| prod (10앱) | core-api, admin-web, idp-api, idp-web, proposal-web, design-web, live-web, tool-storybook, dolmen-api, dolmen-web |
-| stg (6앱) | core-api, admin-web, idp-api, idp-web, dolmen-api, dolmen-web |
-
-Dolmen의 운영 URL은 `https://onjitda.com/dolmen`이며 운영 전용 OpenBao 공급·태그 최초 등록·검증은
-[Dolmen prod 런북](docs/dolmen-prod-runbook.md)을 따른다. stg는
-[기존 이력서 런북](docs/dolmen-resume-stg-runbook.md)을 따른다.
+| prod (5앱) | core-api, admin-web, idp-api, idp-web, tool-storybook |
+| stg (4앱) | core-api, admin-web, idp-api, idp-web |
 
 - **도메인: 2026-09-18부터 `onjitda.com` (Cloudflare Tunnel)로 전환** 완료. 구 도메인(cocdev.co.kr)은 만료 전이라도 미해석 상태이며 전환 기간 없음. 복구/운영 절차: `docs/onjitda-recovery-runbook.md`
 - Production Parent Application: `frontend-web-apps` (`argocd` namespace)
-- **Staging 구성**: 기존 서비스 4앱 + Dolmen API/Web, plate-db·ingress·openbao-secrets-manager를 `plate-stg`에 선언한다. proposal-web·design-web·live-web·tool-storybook·plate-llm은 운영 전용이다. 최초 재활성화 이력: `docs/stg-reactivation-runbook.md`
+- **Staging 구성**: 서비스 4앱, plate-db·ingress·openbao-secrets-manager를 `plate-stg`에 선언한다. tool-storybook·plate-llm은 운영 전용이다. 최초 재활성화 이력: `docs/stg-reactivation-runbook.md`
 - Git 경로: `environments/argocd/apps`
 - Production 모드: `prod + stg` (`environments/argocd/app-of-apps.yaml` — 부모 앱은 부트스트랩 객체이므로 스펙 변경 시 `kubectl apply` 재적용 필요)
 - **이미지 태그: prj-deploy 저장소로 분리 (2026-09-27)** — 각 앱 Application은 multi-source로 차트·values는 이 저장소 `main`에서, 이미지 태그는 prj-deploy `main`의 `prod|stg/<앱>.yaml`에서 읽습니다
@@ -81,12 +77,9 @@ prj-devops/
 │   ├── applications/              # 계층 3: Plate 애플리케이션
 │   │   ├── core-api/              # Core API 백엔드
 │   │   ├── admin-web/             # Admin 웹 프론트엔드
-│   │   ├── proposal-web/          # 퍼블릭 제안 웹 프론트엔드
 │   │   ├── idp-api/               # IDP API 백엔드
 │   │   ├── idp-web/               # IDP Web 프론트엔드
 │   │   ├── tool-storybook/        # Storybook 정적 서비스
-│   │   ├── dolmen-api/            # 비공개 이력서 RAG API (prod + stg)
-│   │   ├── dolmen-web/            # /dolmen 채팅 화면 (prod + stg)
 │   │   ├── plate-db/              # 클러스터 내 PostgreSQL
 │   │   ├── plate-llm/             # Plate LLM 서비스 (운영만 — stg Application 삭제됨, 차트는 유지)
 │   │   └── plate-cache/           # 컨테이너 빌드 캐시 PVC
@@ -101,15 +94,15 @@ prj-devops/
 │       ├── app-of-apps.yaml       # Production App of Apps (frontend-web-apps)
 │       └── apps/                  # 개별 ArgoCD Application 정의
 │               # prod 앱: admin-web, core-api, idp-api, idp-web,
-│               #   proposal-web, design-web, live-web, tool-storybook, dolmen-api, dolmen-web, plate-db
+│               #   tool-storybook, plate-db
 │               # prod 관측/인프라: grafana, loki, tempo, otel-collector,
 │               #   alloy, postgres-exporter, redis-exporter, cloudflared, buildkitd,
 │               #   buzz-gateway
 │               # 공용(환경 무관): plate-cache, pgadmin, pgadmin-ingress,
 │               #   ingress, openbao-cluster-secrets-manager
-│               # stg: admin-web, core-api, idp-api, idp-web, dolmen-api, dolmen-web,
+│               # stg: admin-web, core-api, idp-api, idp-web,
 │               #   plate-db, ingress, openbao-secrets-manager
-│               #   (proposal-web/tool-storybook/plate-llm은 운영만 — stg 매니페스트 없음)
+│               #   (tool-storybook/plate-llm은 운영만 — stg 매니페스트 없음)
 └── scripts/                       # 배포 자동화 스크립트
     ├── deploy-libraries.sh       # 클러스터 서비스 및 부트스트랩 도구 배포
     ├── rollback.sh               # 앱 이미지 롤백 (prj-deploy 범프 커밋 revert)
@@ -163,7 +156,7 @@ prj-core 워크스페이스 스코프 `@cocrepo/*`(구 조직명). 동작에는 
 **애플리케이션 차트** (`helm/applications/`):
 
 - 차트명 = 디렉토리명 = 릴리스명 = 컨테이너명
-  - 예: `core-api`, `admin-web`, `proposal-web`, `idp-api`, `idp-web`, `tool-storybook`, `plate-db`, `pgadmin`
+  - 예: `core-api`, `admin-web`, `idp-api`, `idp-web`, `tool-storybook`, `plate-db`, `pgadmin`
 - 헬퍼 템플릿 단순화: `.Release.Name` 직접 사용
 - imagePullSecrets: Harbor 인증을 위한 `harbor-docker-secret` 포함
 - Ingress: 별도 차트에서 중앙 관리 (`helm/ingress`)
@@ -306,7 +299,7 @@ kubectl -n plate-stg get pods | rg 'idp-(api|web)-stg'
 - **Domain**: `stg.onjitda.com`, `idp-stg.onjitda.com`
 - **Namespace**: `plate-stg`
 - **Certificate**: Let's Encrypt `letsencrypt-prod` issuer 공유 (`helm/ingress/values-stg.yaml` — 필요 시 스테이징 issuer로 교체 가능)
-- **Replica**: 서비스 6앱 각 1 (기존 4앱 + Dolmen API/Web)
+- **Replica**: 서비스 4앱 각 1
 - **Resources**: 앱별 `values.yaml`, `values-stg.yaml`의 requests/limits 참조
 - **배포 흐름**: Jenkins 앱 빌드 잡 `BRANCH_NAME=stg` 수동 실행 → harbor/stg push + prj-deploy `stg/<앱>.yaml` 자동 범프 → ArgoCD 자동 배포 (prod 전 검증 용도)
 
@@ -338,7 +331,6 @@ OpenBao를 통한 중앙화된 시크릿 관리:
 
 OpenBao 경로 원칙:
 - 애플리케이션별: `secret/core-api/<env>`, `secret/idp-api/<env>`, `secret/idp-web/<env>`
-- Dolmen: `secret/dolmen/staging`(이력서), `secret/dolmen/production`(이력서 + 전용 LLM). 운영은 공유 app-env-secrets를 사용하지 않는다.
 - 데이터/도구: `secret/plate-db/<env>` (ExternalSecret이 plate-db-secrets 소유), `secret/harbor/<env>`, `secret/pgadmin/<env>`
 - 인프라 공통: `secret/devops/<env>` (예: `OBJECT_STORAGE_ACCESS_KEY`, `OBJECT_STORAGE_SECRET_KEY`, `OBJECT_STORAGE_BUCKET`)
 - OpenBao 감사 로그: `/openbao/data/audit.log` (선언적 audit stanza, 2026-10-04 활성)
@@ -420,14 +412,14 @@ OpenBao 경로 원칙:
 - **로그**: Alloy 수집 → Loki 저장 → Grafana 탐색
 - **트레이스**: 앱 컨테이너에 OTel Node.js 자동계측 주입 → OTel Collector → Tempo → Grafana
 - **알림**: Grafana SMTP(ExternalSecret) 이메일 알림, 이벤트 수집·홈 대시보드 구성
-- OTel 자동계측은 5개 앱(core-api, admin-web, proposal-web, idp-api, idp-web)에 적용되어 있으며, 계측 이미지는 Docker Hub rate limit 대비 Harbor 미러를 사용합니다
+- OTel 자동계측은 4개 앱(core-api, admin-web, idp-api, idp-web)에 적용되어 있으며, 계측 이미지는 Docker Hub rate limit 대비 Harbor 미러를 사용합니다
 - config 변경 감지: alloy/loki 등은 checksum annotation으로 config 변경 시 자동 롤아웃
 
 ### 배포 상태 확인
 
 ```bash
 # 프로덕션 상태 확인 (앱)
-kubectl -n argocd get applications frontend-web-apps core-api-prod admin-web-prod proposal-web-prod idp-api-prod idp-web-prod tool-storybook-prod plate-db-prod plate-ingress-prod openbao-secrets-manager-prod
+kubectl -n argocd get applications frontend-web-apps core-api-prod admin-web-prod idp-api-prod idp-web-prod tool-storybook-prod plate-db-prod plate-ingress-prod openbao-secrets-manager-prod
 
 # 관측/인프라 스택 상태 확인
 kubectl -n argocd get applications grafana-prod loki-prod tempo-prod otel-collector-prod alloy-prod postgres-exporter-prod redis-exporter-prod cloudflared-prod
@@ -459,8 +451,8 @@ kubectl get pods -A
 ### 환경별 Values 파일
 
 - Plate 애플리케이션: 각 차트 디렉토리의 환경별 파일을 사용합니다
-  - 스테이징: `helm/applications/<서비스>/values-stg.yaml` (예: `core-api/values-stg.yaml`, `admin-web/values-stg.yaml`, `proposal-web/values-stg.yaml`)
-  - 프로덕션: `helm/applications/<서비스>/values-prod.yaml` (예: `core-api/values-prod.yaml`, `admin-web/values-prod.yaml`, `proposal-web/values-prod.yaml`, `idp-api/values-prod.yaml`, `idp-web/values-prod.yaml`)
+  - 스테이징: `helm/applications/<서비스>/values-stg.yaml` (예: `core-api/values-stg.yaml`, `admin-web/values-stg.yaml`)
+  - 프로덕션: `helm/applications/<서비스>/values-prod.yaml` (예: `core-api/values-prod.yaml`, `admin-web/values-prod.yaml`, `idp-api/values-prod.yaml`, `idp-web/values-prod.yaml`)
 - 인프라/도구:
   - 로컬 chart: `helm/cluster-services/*/values.yaml`, `helm/development-tools/grafana/values.yaml`
   - upstream chart values: `helm/development-tools/<도구>/values.yaml`
@@ -573,7 +565,7 @@ spec:
 - **경로 일관성**: 모든 차트를 `helm/` 트리 하위에 배치 → ArgoCD 설정 단순화
 - **환경별 설정 관리**: `environments/` 디렉토리에서 스테이징/프로덕션 values 중앙 관리
 - **GitOps 통합**: ArgoCD를 통한 선언적 배포 및 자동 동기화
-- **멀티 애플리케이션 지원**: core-api, admin-web, proposal-web, idp-api, idp-web, tool-storybook, plate-db, plate-cache 통합 관리
+- **멀티 애플리케이션 지원**: core-api, admin-web, idp-api, idp-web, tool-storybook, plate-db, plate-cache 통합 관리
 
 ### ArgoCD Application 구조
 

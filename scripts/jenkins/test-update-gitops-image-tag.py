@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""실제 임시 Git 저장소로 범프·최초 생성·실패 시 무변경을 검증한다."""
+"""실제 임시 Git 저장소로 범프·최초 생성 거절·실패 시 무변경을 검증한다."""
 
 import json
 import os
@@ -37,7 +37,7 @@ class GitOpsImageTagTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stdout)
         return completed.stdout
 
-    def write_values(self, relative_path, app_name="cover-letter-web"):
+    def write_values(self, relative_path, app_name="tool-storybook"):
         values_file = self.repository / relative_path
         values_file.parent.mkdir(parents=True, exist_ok=True)
         values_file.write_text(
@@ -46,10 +46,10 @@ class GitOpsImageTagTests(unittest.TestCase):
         )
         return values_file
 
-    def seed_cover_letter(self):
-        values_file = self.write_values("prod/cover-letter-web.yaml")
+    def seed_storybook(self):
+        values_file = self.write_values("prod/tool-storybook.yaml")
         self.command("git", "add", ".")
-        self.command("git", "commit", "--quiet", "-m", "test: seed cover letter")
+        self.command("git", "commit", "--quiet", "-m", "test: seed storybook")
         return values_file
 
     def update_tag(self, *arguments, succeeds=True, additional_environment=None):
@@ -63,7 +63,7 @@ class GitOpsImageTagTests(unittest.TestCase):
         environment.update(additional_environment or {})
         completed = subprocess.run(
             ["bash", str(SCRIPT), "--workdir", str(self.repository), "--app",
-             "cover-letter-web", "--tag", NEXT_TAG, "--skip-push", *arguments],
+             "tool-storybook", "--tag", NEXT_TAG, "--skip-push", *arguments],
             cwd=self.repository, env=environment, text=True,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
         )
@@ -80,90 +80,74 @@ class GitOpsImageTagTests(unittest.TestCase):
             expected_commit or self.initial_commit,
         )
 
-    def test_missing_file_requires_explicit_initialize_option(self):
+    def test_missing_file_is_rejected_without_changes(self):
         self.assertIn("Values file not found", self.update_tag(succeeds=False))
-        self.assertFalse((self.repository / "prod/cover-letter-web.yaml").exists())
+        self.assertFalse((self.repository / "prod/tool-storybook.yaml").exists())
         self.assert_repository_unchanged()
 
     def test_initialize_cannot_be_enabled_with_an_environment_variable(self):
         self.update_tag(succeeds=False, additional_environment={"INITIALIZE_APP": "true"})
         self.assert_repository_unchanged()
 
-    def test_initialize_commits_only_the_app_image_tag_as_a_string(self):
-        self.update_tag("--initialize")
-        values_file = self.repository / "prod/cover-letter-web.yaml"
-        actual_values = json.loads(self.command("yq", "eval", "-o=json", ".", str(values_file)))
-        self.assertEqual(actual_values, {"cover-letter-web": {"image": {"tag": NEXT_TAG}}})
-        self.assertIn(f'tag: "{NEXT_TAG}"', values_file.read_text(encoding="utf-8"))
+    def test_initialize_is_rejected_for_every_app(self):
+        self.seed_storybook()
+        existing_commit = self.command("git", "rev-parse", "HEAD").strip()
+        for app_name in ("idp-api", "tool-storybook"):
+            with self.subTest(app_name=app_name):
+                self.assertIn("--initialize is not allowed", self.update_tag("--app", app_name, "--initialize", succeeds=False))
+                self.assert_repository_unchanged(existing_commit)
+
+    def test_existing_file_bumps_and_preserves_other_values(self):
+        self.seed_storybook()
+        self.update_tag()
+        self.assertEqual(self.command("yq", ".[\"tool-storybook\"].image.tag", "prod/tool-storybook.yaml").strip(), NEXT_TAG)
+        self.assertEqual(self.command("yq", ".[\"tool-storybook\"].image.pullPolicy", "prod/tool-storybook.yaml").strip(), "IfNotPresent")
+        self.assertIn(f'tag: "{NEXT_TAG}"', (self.repository / "prod/tool-storybook.yaml").read_text(encoding="utf-8"))
         self.assertEqual(
             self.command("git", "show", "--format=", "--name-only", "HEAD").strip(),
-            "prod/cover-letter-web.yaml",
+            "prod/tool-storybook.yaml",
         )
-        self.assertIn("ci(gitops): bump cover-letter-web image to", self.command("git", "log", "-1", "--format=%s"))
-        self.assertEqual(self.command("git", "status", "--porcelain"), "")
-
-    def test_existing_file_bumps_without_initialize_and_preserves_other_values(self):
-        self.seed_cover_letter()
-        self.update_tag()
-        self.assertEqual(self.command("yq", ".[\"cover-letter-web\"].image.tag", "prod/cover-letter-web.yaml").strip(), NEXT_TAG)
-        self.assertEqual(self.command("yq", ".[\"cover-letter-web\"].image.pullPolicy", "prod/cover-letter-web.yaml").strip(), "IfNotPresent")
-
-    def test_initialize_on_existing_file_keeps_normal_bump_behavior(self):
-        self.seed_cover_letter()
-        self.update_tag("--initialize")
-        self.assertEqual(self.command("yq", ".[\"cover-letter-web\"].image.pullPolicy", "prod/cover-letter-web.yaml").strip(), "IfNotPresent")
+        self.assertIn("ci(gitops): bump tool-storybook image to", self.command("git", "log", "-1", "--format=%s"))
 
     def test_identical_existing_tag_is_a_no_op(self):
-        self.seed_cover_letter()
+        self.seed_storybook()
         existing_commit = self.command("git", "rev-parse", "HEAD").strip()
-        self.assertIn("No change needed", self.update_tag("--tag", INITIAL_TAG, "--initialize"))
+        self.assertIn("No change needed", self.update_tag("--tag", INITIAL_TAG))
         self.assert_repository_unchanged(existing_commit)
 
-    def test_other_apps_cannot_initialize_even_when_their_file_exists(self):
-        for app_name in ("idp-api", "dolmen-web"):
-            with self.subTest(app_name=app_name):
-                self.assertIn("--initialize is only allowed", self.update_tag("--app", app_name, "--initialize", succeeds=False))
-                self.assert_repository_unchanged()
-
-    def test_cover_letter_stg_is_rejected_with_or_without_initialize(self):
+    def test_prod_only_app_stg_is_rejected(self):
         for extra_options in ((), ("--initialize",)):
             with self.subTest(extra_options=extra_options):
                 self.assertIn("prod-only", self.update_tag("--env", "stg", *extra_options, succeeds=False))
                 self.assert_repository_unchanged()
 
     def test_unsupported_app_and_environment_are_rejected(self):
-        for invalid_options in (("--app", "../idp-api"), ("--env", "qa")):
+        for invalid_options in (("--app", "../idp-api"), ("--app", "cover-letter-web"), ("--app", "dolmen-web"), ("--env", "qa")):
             with self.subTest(invalid_options=invalid_options):
-                self.assertIn("Unsupported", self.update_tag(*invalid_options, "--initialize", succeeds=False))
+                self.assertIn("Unsupported", self.update_tag(*invalid_options, succeeds=False))
                 self.assert_repository_unchanged()
 
     def test_tags_must_be_twelve_lowercase_hexadecimal_characters(self):
         for invalid_tag in ("latest", "123456789ab", "ABCDEF012345", "a" * 40, "12345678901g"):
             with self.subTest(invalid_tag=invalid_tag):
-                self.assertIn("--tag must be", self.update_tag("--tag", invalid_tag, "--initialize", succeeds=False))
+                self.assertIn("--tag must be", self.update_tag("--tag", invalid_tag, succeeds=False))
                 self.assert_repository_unchanged()
 
-    def test_initialize_dry_run_shows_the_new_file_without_leaving_changes(self):
-        output = self.update_tag("--initialize", "--dry-run")
-        self.assertIn("+cover-letter-web:", output)
-        self.assertFalse((self.repository / "prod/cover-letter-web.yaml").exists())
-        self.assert_repository_unchanged()
-
     def test_existing_file_dry_run_restores_the_original_bytes(self):
-        values_file = self.seed_cover_letter()
+        values_file = self.seed_storybook()
         original_content = values_file.read_bytes()
         existing_commit = self.command("git", "rev-parse", "HEAD").strip()
         self.update_tag("--dry-run")
         self.assertEqual(values_file.read_bytes(), original_content)
         self.assert_repository_unchanged(existing_commit)
 
-    def test_existing_file_without_an_image_tag_is_not_reinitialized(self):
-        values_file = self.repository / "prod/cover-letter-web.yaml"
-        values_file.write_text("cover-letter-web: {}\n", encoding="utf-8")
+    def test_existing_file_without_an_image_tag_is_rejected(self):
+        values_file = self.repository / "prod/tool-storybook.yaml"
+        values_file.write_text("tool-storybook: {}\n", encoding="utf-8")
         self.command("git", "add", ".")
         self.command("git", "commit", "--quiet", "-m", "test: missing image tag")
         existing_commit = self.command("git", "rev-parse", "HEAD").strip()
-        self.assertIn("Could not find current image tag", self.update_tag("--initialize", succeeds=False))
+        self.assertIn("Could not find current image tag", self.update_tag(succeeds=False))
         self.assert_repository_unchanged(existing_commit)
 
     def test_existing_service_stg_bump_is_preserved(self):

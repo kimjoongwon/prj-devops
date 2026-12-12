@@ -27,7 +27,7 @@ kubectl -n argocd get application frontend-web-apps
 ```
 
 ## 현재 prod-only 하위 앱(2026-10-04 기준, `environments/argocd/apps/`의 prod/공용 매니페스트)
-- 앱: `proposal-web-prod`, `admin-web-prod`, `core-api-prod`, `idp-web-prod`, `idp-api-prod`, `tool-storybook-prod`, `plate-db-prod`
+- 앱: `admin-web-prod`, `core-api-prod`, `idp-web-prod`, `idp-api-prod`, `tool-storybook-prod`, `plate-db-prod`
 - 인그레스: `plate-ingress-prod`(ingress-prod.yaml), `pgadmin-prod`, `pgadmin-ingress-prod`
 - 관측/인프라: `grafana-prod`, `loki-prod`, `tempo-prod`, `otel-collector-prod`, `alloy-prod`, `postgres-exporter-prod`, `redis-exporter-prod`, `cloudflared-prod`, `buildkitd`, `buzz-gateway`
 - 공용: `plate-cache`, `openbao-secrets-manager-prod`, `openbao-cluster-secrets-manager`

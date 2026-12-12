@@ -13,7 +13,7 @@ flowchart TB
 
     subgraph JENKINS["Jenkins — devops-tools ns"]
         direction TB
-        BJ["빌드 잡 6종<br/>idp-api · idp-web · core-api<br/>admin-web · proposal-web · tool-storybook<br/>(전 잡 buildkit — 파일럿 병합 완료 2026-10-04)"]
+        BJ["빌드 잡 5종<br/>idp-api · idp-web · core-api<br/>admin-web · tool-storybook<br/>(전 잡 buildkit — 파일럿 병합 완료 2026-10-04)"]
         GJ["gitops-prod-image-bump"]
         BN["buzzNotify() 헬퍼<br/>(post / finally 블록)"]
     end

@@ -6,7 +6,7 @@ set -euo pipefail
 # NOTE: 이 스크립트는 prj-devops에 있지만 수정 대상은 prj-deploy다 —
 # --workdir에는 prj-deploy 체크아웃을 넘겨야 한다 (Jenkins 파이프라인 참조).
 # stg는 서비스 앱(idp-api|idp-web|core-api|admin-web)만 지원 —
-# proposal-web/design-web/cover-letter-web/tool-storybook은 운영(prod) 전용.
+# tool-storybook은 운영(prod) 전용.
 #
 # Requires mikefarah yq v4.18+ (python yq is NOT supported):
 #   https://github.com/mikefarah/yq
@@ -33,7 +33,7 @@ Usage:
   ${SCRIPT_NAME} --app <name> --tag <image_tag> [options]
 
 Required:
-  --app <name>                 App name (idp-api|idp-web|core-api|admin-web|proposal-web|cover-letter-web|design-web|live-web|tool-storybook|dolmen-api|dolmen-web)
+  --app <name>                 App name (idp-api|idp-web|core-api|admin-web|tool-storybook)
   --tag <image_tag>            빌드 커밋 SHA 앞 12자 (소문자 16진수)
 
 Options:
@@ -44,7 +44,7 @@ Options:
   --git-user-email <email>     Git commit author email (default: ${GIT_USER_EMAIL})
   --push-retries <n>           Number of push retries with pull --rebase (default: ${PUSH_RETRIES})
   --workdir <path>             Use existing checkout directory instead of cloning
-  --initialize                cover-letter-web/prod의 누락된 태그 파일만 최초 생성 허용
+  --initialize                누락된 태그 파일 최초 생성 요청 (현재 허용된 앱·환경 조합 없음)
   --dry-run                    Show diff only; no commit/push
   --skip-push                  Commit only, do not push
   -h, --help                   Show this help
@@ -170,25 +170,31 @@ case "$(printf '%s' "${DEPLOY_ENV}" | tr '[:upper:]' '[:lower:]')" in
 esac
 
 case "${APP_NAME}" in
-  idp-api|idp-web|core-api|admin-web|proposal-web|cover-letter-web|design-web|live-web|tool-storybook|dolmen-api|dolmen-web)
+  idp-api|idp-web|core-api|admin-web|tool-storybook)
     APP_YAML_KEY="${APP_NAME}"
     ;;
   *)
-    fail "Unsupported app '${APP_NAME}'. Allowed: idp-api, idp-web, core-api, admin-web, proposal-web, cover-letter-web, design-web, live-web, tool-storybook, dolmen-api, dolmen-web"
+    fail "Unsupported app '${APP_NAME}'. Allowed: idp-api, idp-web, core-api, admin-web, tool-storybook"
     ;;
 esac
 
 # 정적 앱 중 아래 앱은 운영 전용이다.
 if [[ "${DEPLOY_ENV}" == "stg" ]]; then
   case "${APP_NAME}" in
-    proposal-web|cover-letter-web|design-web|tool-storybook)
+    tool-storybook)
       fail "App '${APP_NAME}' is prod-only (no stg environment)."
       ;;
   esac
 fi
 
-if [[ "${INITIALIZE_APP}" == "true" && "${DEPLOY_ENV}/${APP_NAME}" != "prod/cover-letter-web" ]]; then
-  fail "--initialize is only allowed for cover-letter-web/prod"
+# 최초 생성을 허용할 "<env>/<app>" 조합은 아래 case에 추가한다.
+# 허용 대상이던 cover-letter-web/prod가 운영 종료되어 현재 허용 조합이 없다.
+if [[ "${INITIALIZE_APP}" == "true" ]]; then
+  case "${DEPLOY_ENV}/${APP_NAME}" in
+    *)
+      fail "--initialize is not allowed for ${DEPLOY_ENV}/${APP_NAME} (no initializable app)"
+      ;;
+  esac
 fi
 
 VALUES_REL_PATH="${DEPLOY_ENV}/${APP_NAME}.yaml"
