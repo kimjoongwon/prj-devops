@@ -42,9 +42,9 @@ service:
 resources:
   requests:
     cpu: 50m
-    memory: 128Mi
+    memory: 384Mi  # 평시 사용량 약 340Mi (2026-12-12 측정)
   limits:
     cpu: 500m
-    memory: 512Mi
+    memory: 1Gi  # 512Mi에서 OOMKilled 20회 반복되어 상향
 
 podAnnotations: {}
