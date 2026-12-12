@@ -130,7 +130,10 @@ persistence:
     registry:
       # Use the existing PVC which must be created manually before bound,
       # and specify the "subPath" if the PVC is shared with other components
-      existingClaim: ""
+      # 2026-12-12: node-01 DiskPressure 반복으로 registry 데이터를 node-02의
+      # 수동 생성 PVC(100Gi)로 이관. 차트가 만든 기존 `harbor-registry` PVC는 삭제됨.
+      # 이 값을 비우고 helm upgrade 하면 빈 PVC가 새로 생겨 registry가 빈 저장소를 본다.
+      existingClaim: "harbor-registry-node02"
       # Specify the "storageClass" used to provision the volume. Or the default
       # StorageClass will be used (the default).
       # Set it to "-" to disable dynamic provisioning
