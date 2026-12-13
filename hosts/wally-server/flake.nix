@@ -7,17 +7,21 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Rex 터미널(Superlogical). 릴리스 바이너리를 담은 공식 flake, stable 채널
+    rex.url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
   };
 
   outputs =
-    { nixpkgs, disko, ... }:
+    { nixpkgs, disko, rex, ... }:
     {
       nixosConfigurations.wally-server = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit rex; };
         modules = [
           disko.nixosModules.disko
           ./disko.nix
           ./hardware-configuration.nix
           ./configuration.nix
+          ./rex.nix
         ];
       };
     };
