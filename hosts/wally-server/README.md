@@ -123,3 +123,36 @@ sudo systemctl start nfs-server smbd nmbd emby-server vagrant-k8s
 ```
 
 설치 후 문제가 생기면 `/hdd-2/backup`에 Ubuntu 시절 `/home/wally`, `/export/k8s`, `/etc`, `/var/lib/emby`, `/root`가 그대로 남아 있습니다.
+
+## 사진 서버 (Immich, 2026-12-13)
+
+`immich.nix`에 있습니다. 재부팅 없이 `nixos-rebuild switch`로 적용되며 쿠버네티스 VM에는 영향이 없습니다.
+
+| 항목 | 결정 |
+|---|---|
+| 방식 | NixOS `services.immich` (호스트에 직접, k8s 아님) |
+| 원본 | `/hdd-2/immich` (마운트가 없으면 서비스가 켜지지 않음) |
+| DB·캐시 | NVMe (`/var/lib/postgresql`, `/var/cache/immich`) |
+| 외부 접속 | Tailscale. 공유기 포트는 열지 않음 |
+| 백업 | 매일 03:30(UTC) `immich-backup.timer`가 `/hdd-1/immich-backup`으로 원본과 DB 덤프(`backups/`)를 복사. 썸네일·변환 영상 제외. Samba 공유에서는 이 폴더를 막음 |
+| ML 메모리 | 상한 3G |
+
+### 처음 적용 뒤 한 번만
+
+1. 서버에서 Tailscale 로그인: `sudo tailscale up` → 나온 주소를 브라우저로 열어 로그인
+2. `http://192.168.0.97:2283`에서 관리자 계정 생성
+3. 관리 → 설정 → 영상 변환 → 하드웨어 가속을 VAAPI로
+4. 관리 → 설정 → 스토리지 템플릿을 켜서 연/월 폴더로 정리
+5. 휴대폰 Tailscale 앱 로그인 후, Immich 앱 서버 주소에 `http://wally:2283` 입력 → 백업 켜기
+
+### 확인
+
+```bash
+systemctl status immich-server immich-machine-learning
+systemctl list-timers immich-backup
+sudo systemctl start immich-backup && ls /hdd-1/immich-backup
+```
+
+### 복구
+
+`/hdd-1/immich-backup`을 `/hdd-2/immich`로 되돌린 뒤, `backups/`에 있는 가장 최근 DB 덤프로 DB를 복원합니다(Immich 문서의 백업·복원 절차).
