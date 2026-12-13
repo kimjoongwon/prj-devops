@@ -1,6 +1,6 @@
 # 집 서버(wally-server) NixOS 설정
 # Ubuntu 24.04에서 운영하던 상태(2026-12-12 조사)를 옮깁니다.
-# - 쿠버네티스 클러스터 VM 3대(VirtualBox + Vagrant, ~/prj-vagrant-k8s)
+# - 쿠버네티스 클러스터 VM 3대(2026-12-13 VirtualBox에서 KVM으로 전환, k8s-vms.nix)
 # - 클러스터용 NFS(/export/k8s), Samba 공유(/hdd-1)
 # - 영상 서버: Emby 대신 Jellyfin(같은 8096 포트)
 {
@@ -17,26 +17,37 @@ let
   lanMac = "9c:6b:00:80:4c:a0";
 in
 {
+  imports = [ ./k8s-vms.nix ];
+
   # ── 부팅 ──────────────────────────────────────────────
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.supportedFilesystems = [ "ntfs" ];
-  # 커널 6.12부터 KVM이 모듈 로드 시점에 AMD-V를 차지해서 VirtualBox VM이 켜지지 않습니다.
-  # KVM은 쓰지 않으므로 미리 잡지 않게 합니다.
-  boot.kernelParams = [ "kvm.enable_virt_at_load=0" ];
 
   # ── 네트워크 ──────────────────────────────────────────
   networking.hostName = "wally";
   networking.useDHCP = false;
   networking.useNetworkd = true;
-  # VM이 "enp3s0"에 브리지로 붙어 있어서(Vagrantfile, VM 설정) 이름을 MAC 기준으로 고정합니다
+  # 랜카드 이름을 MAC 기준으로 고정합니다
   systemd.network.links."10-lan" = {
     matchConfig.PermanentMACAddress = lanMac;
     linkConfig.Name = "enp3s0";
   };
-  # IP가 바뀌면 원격으로 다시 찾을 수 없으므로 DHCP 대신 고정 IP를 씁니다
+  # 클러스터 VM이 공유기 LAN(192.168.0.10~12)에 직접 붙도록 브리지 br0를 만들고 랜카드를 넣습니다.
+  # 서버 IP는 br0가 갖고, 공유기가 보는 MAC이 바뀌지 않게 랜카드 MAC을 그대로 씁니다.
+  systemd.network.netdevs."20-br0".netdevConfig = {
+    Kind = "bridge";
+    Name = "br0";
+    MACAddress = lanMac;
+  };
   systemd.network.networks."10-lan" = {
     matchConfig.Name = "enp3s0";
+    networkConfig.Bridge = "br0";
+    linkConfig.RequiredForOnline = "enslaved";
+  };
+  # IP가 바뀌면 원격으로 다시 찾을 수 없으므로 DHCP 대신 고정 IP를 씁니다
+  systemd.network.networks."20-br0" = {
+    matchConfig.Name = "br0";
     address = [ "192.168.0.97/24" ];
     gateway = [ "192.168.0.1" ];
     dns = [
@@ -77,10 +88,7 @@ in
     isNormalUser = true;
     uid = 1000;
     group = "wally";
-    extraGroups = [
-      "wheel"
-      "vboxusers"
-    ];
+    extraGroups = [ "wheel" ];
     shell = pkgs.zsh;
     openssh.authorizedKeys.keys = wallyKeys;
   };
@@ -99,41 +107,6 @@ in
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
       PermitRootLogin = "no";
-    };
-  };
-
-  # ── 쿠버네티스 클러스터 VM (VirtualBox + Vagrant) ─────
-  virtualisation.virtualbox.host.enable = true;
-  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "vagrant" ];
-
-  # Ubuntu의 vagrant-k8s.service를 옮긴 것: 부팅 시 VM 3대를 켜고, 종료 시 정상 종료합니다
-  systemd.services.vagrant-k8s = {
-    description = "prj-vagrant-k8s 클러스터 VM 자동 시작";
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
-    wantedBy = [ "multi-user.target" ];
-    # 백업을 되돌리기 전에는 Vagrantfile이 없으므로 건너뜁니다
-    unitConfig.ConditionPathExists = "/home/wally/prj-vagrant-k8s/Vagrantfile";
-    path = [
-      pkgs.vagrant
-      pkgs.openssh
-      pkgs.curl # vagrant가 box 갱신 확인에 사용
-      # 시스템에 설치된 VirtualBox(하드닝 래퍼와 짝이 맞는 빌드)를 써야 VM이 켜집니다
-      "/run/current-system/sw"
-      "/run/wrappers"
-    ];
-    environment.HOME = "/home/wally";
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      User = "wally";
-      Group = "wally";
-      WorkingDirectory = "/home/wally/prj-vagrant-k8s";
-      # 프로비저닝 스크립트는 다시 돌리지 않고 VM만 켭니다
-      ExecStart = "${pkgs.vagrant}/bin/vagrant up --no-provision";
-      ExecStop = "${pkgs.vagrant}/bin/vagrant halt";
-      TimeoutStartSec = "15min";
-      TimeoutStopSec = "10min";
     };
   };
 
@@ -218,7 +191,6 @@ in
 
   # ── 기본 도구 ─────────────────────────────────────────
   environment.systemPackages = with pkgs; [
-    vagrant
     kubectl
     git
     vim
