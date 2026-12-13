@@ -13,6 +13,7 @@ let
   vms = [
     {
       name = "k8s-control-plane";
+      uuid = "a5067267-21a5-48ba-9018-46183efee845";
       memoryMiB = 6144;
       vcpus = 2;
       natMac = "52:54:00:00:02:10";
@@ -20,6 +21,7 @@ let
     }
     {
       name = "k8s-node-01";
+      uuid = "005147c3-b2f6-4250-8171-6b133594c724";
       memoryMiB = 6144;
       vcpus = 2;
       natMac = "52:54:00:00:02:11";
@@ -28,6 +30,7 @@ let
     {
       # 빌드 노드: Jenkins + buildkitd + plate-prod 상주
       name = "k8s-node-02";
+      uuid = "da47ec85-a1b8-4a8a-ba1b-25c173cd59f5";
       memoryMiB = 12288;
       vcpus = 4;
       natMac = "52:54:00:00:02:12";
@@ -48,6 +51,7 @@ let
     </network>
   '';
 
+  # uuid를 고정해야 설정을 다시 적용할 때 virsh define이 같은 VM으로 갱신합니다(없으면 "already exists" 오류).
   # VM 디스크는 VirtualBox 때처럼 sda로 보이게 virtio-scsi에 붙입니다.
   # discard=unmap이라 VM 안에서 지운 공간이 qcow2 파일에서도 줄어듭니다(Debian의 fstrim.timer가 주 1회 정리).
   domainXml =
@@ -55,6 +59,7 @@ let
     pkgs.writeText "${vm.name}.xml" ''
       <domain type='kvm'>
         <name>${vm.name}</name>
+        <uuid>${vm.uuid}</uuid>
         <memory unit='MiB'>${toString vm.memoryMiB}</memory>
         <vcpu placement='static'>${toString vm.vcpus}</vcpu>
         <os>
