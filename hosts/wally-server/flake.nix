@@ -22,6 +22,7 @@
           ./hardware-configuration.nix
           ./configuration.nix
           ./rex.nix
+          ./ai-cli.nix
         ];
       };
     };
