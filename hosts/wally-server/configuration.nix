@@ -85,9 +85,9 @@ in
     openssh.authorizedKeys.keys = wallyKeys;
   };
   programs.zsh.enable = true;
-  # 설치 직후 wally에는 비밀번호가 없어서, 비밀번호를 요구하면 root 권한을 쓸 방법이 없습니다.
-  # SSH는 키 로그인만 허용하므로 비밀번호 없는 sudo로 시작합니다. 비밀번호를 정한 뒤 true로 바꾸세요.
-  security.sudo.wheelNeedsPassword = false;
+  # 2026-12-13 wally 비밀번호를 정한 뒤 sudo에 비밀번호를 요구하도록 되돌렸습니다.
+  # (새로 설치할 때는 비밀번호가 없으므로 잠시 false로 두고, passwd로 정한 뒤 다시 true로 바꿉니다)
+  security.sudo.wheelNeedsPassword = true;
 
   services.openssh = {
     enable = true;

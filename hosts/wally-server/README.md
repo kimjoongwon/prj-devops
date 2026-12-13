@@ -88,7 +88,7 @@ nix run github:nix-community/nixos-anywhere -- \
 
 ```bash
 rsync -a --delete --exclude .git ./ wally-server:/home/wally/nixos-config/
-ssh wally-server 'cd ~/nixos-config && sudo nixos-rebuild switch --flake "path:$PWD#wally-server"'
+ssh -t wally-server 'cd ~/nixos-config && sudo nixos-rebuild switch --flake "path:$PWD#wally-server"'
 ```
 
 ### 3. 복원 (서버에서)
