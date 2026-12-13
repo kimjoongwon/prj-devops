@@ -3,6 +3,7 @@
 # - 쿠버네티스 클러스터 VM 3대(2026-12-13 VirtualBox에서 KVM으로 전환, k8s-vms.nix)
 # - 클러스터용 NFS(/export/k8s), Samba 공유(/hdd-1)
 # - 영상 서버: Emby 대신 Jellyfin(같은 8096 포트)
+# - 사진 서버: Immich(2283, immich.nix), 외부 접속은 Tailscale
 {
   config,
   lib,
@@ -17,7 +18,10 @@ let
   lanMac = "9c:6b:00:80:4c:a0";
 in
 {
-  imports = [ ./k8s-vms.nix ];
+  imports = [
+    ./k8s-vms.nix
+    ./immich.nix
+  ];
 
   # ── 부팅 ──────────────────────────────────────────────
   boot.loader.systemd-boot.enable = true;
