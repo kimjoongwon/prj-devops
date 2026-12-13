@@ -12,6 +12,7 @@
 
 - `helm/` — 3계층: cluster-services(인프라) / development-tools(도구: jenkins·buzz-gateway·pr-agent·buildkitd·관측) / applications(앱)
 - `environments/argocd/apps/` — ArgoCD Application 매니페스트 (부모 app-of-apps가 이 디렉터리 감시)
+- `hosts/wally-server/` — 클러스터 VM을 띄우는 집 서버의 NixOS 설정(flake)과 OS 전환 절차. ArgoCD 동기화 대상 아님
 - `docs/` — 운영 문서. 특히 `ai-autonomous-pipeline.md`(배포 파이프라인), `buzz-ci-integration.md`(알림)
 
 ## 규칙
