@@ -1,0 +1,9 @@
+# stg 테스트용 메일함(Mailpit) Helm 차트
+apiVersion: v2
+name: mailpit
+description: stg에서 보낸 메일을 밖으로 내보내지 않고 모아 두는 테스트용 메일함
+type: application
+version: 0.1.0
+appVersion: "v1.35.1"
+maintainers:
+  - name: Plate Team

@@ -42,6 +42,18 @@ extraEnv:
     value: https://idp-stg.onjitda.com
   - name: OIDC_ADMIN_BASE_URL
     value: https://stg.onjitda.com
+  # stg 메일은 밖으로 보내지 않고 테스트용 메일함(mailpit-stg)에 모읍니다. env가 시크릿(envFrom)의 SMTP_*를 덮어씁니다.
+  # 실제 메일로 되돌리려면 아래 SMTP_* 다섯 줄을 지웁니다. 메일 확인: kubectl -n plate-stg port-forward svc/mailpit-stg 8025
+  - name: SMTP_HOST
+    value: mailpit-stg
+  - name: SMTP_PORT
+    value: "1025"
+  - name: SMTP_SECURE
+    value: "false"
+  - name: SMTP_USERNAME
+    value: mailpit
+  - name: SMTP_PASSWORD
+    value: mailpit
   - name: OTEL_SERVICE_NAME
     value: idp-api-stg
   - name: NODE_OPTIONS

@@ -31,6 +31,8 @@ ArgoCD는 `prj-devops`의 `values.yaml → values-<env>.yaml → $values/<env>/<
 
 - 태그 소비 앱은 prod 5개, stg 4개입니다. 태그 파일이나 values 파일 하나가 있다는 이유로
   배포 가능한 환경으로 판단하지 않습니다. 차트·Application·태그 파일 쌍을 모두 확인합니다.
+- `mailpit-stg`는 stg 전용 테스트 메일함입니다. 공개 이미지를 버전 고정으로 쓰므로 태그 파일과 빌드 잡이 없고, ingress도 없습니다.
+  stg `idp-api`의 메일은 모두 여기로 모이며 밖으로 나가지 않습니다(`idp-api/values-stg.yaml`의 `SMTP_*`).
 - 범프 스크립트(`update-gitops-image-tag.sh`)와 `rollback.sh`의 앱 allowlist는 위 5개 앱입니다.
   stg에서 tool-storybook은 운영 전용으로 명시적으로 차단합니다.
 - 2026-12-12 운영 종료한 앱의 차트·Application·Ingress 경로·Job DSL 잡·prj-deploy 태그 파일은

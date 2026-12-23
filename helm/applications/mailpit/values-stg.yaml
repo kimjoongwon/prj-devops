@@ -1,0 +1,18 @@
+# Staging environment values for Mailpit
+# 받은 메일은 메모리(emptyDir)에만 두므로 파드가 다시 뜨면 비워집니다.
+name: mailpit-stg
+
+image:
+  repository: axllent/mailpit
+  tag: v1.35.1
+
+# 보관할 최대 메일 수
+maxMessages: 500
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 128Mi
+  requests:
+    cpu: 20m
+    memory: 32Mi
