@@ -7,50 +7,92 @@ let
   # 사용자 서비스에는 기본 PATH가 거의 없어서 시스템 경로를 넣어 줍니다
   userPath = "/run/wrappers/bin:/etc/profiles/per-user/wally/bin:/run/current-system/sw/bin";
 
-  # Rex 세션 "claude" 안에서 ~/work 기준 claude remote-control을 띄웁니다.
-  # 이미 연결된 세션이 있으면 그대로 두고, 죽은 세션만 정리한 뒤 새로 만듭니다.
-  startRemoteControl = pkgs.writeShellApplication {
-    name = "claude-remote-control-start";
-    runtimeInputs = [
-      rexPkg
-      pkgs.coreutils
-      pkgs.gawk
-      pkgs.gnugrep
-      pkgs.getent
-    ];
-    text = ''
-      # Rex 서버가 뜰 때까지 기다림(새 서버를 따로 띄우지 않음)
-      for _ in $(seq 60); do rex --autostart=false server status >/dev/null 2>&1 && break; sleep 1; done
-      # 부팅 직후 네트워크가 올라올 때까지 기다림
-      for _ in $(seq 120); do getent hosts api.anthropic.com >/dev/null && break; sleep 1; done
+  # Rex 세션(label) 안에서 원격 조종 CLI를 띄우는 스크립트를 만듭니다.
+  # 이미 연결된 세션이 있으면 그대로 두고, 연결 안 된 세션만 정리한 뒤 새로 만듭니다.
+  # 작업 폴더 ~/work는 2026-12-13 사용자가 신뢰 폴더로 정했습니다(신뢰 확인이 다시 뜨면 실패로 남김).
+  mkRemoteStart =
+    {
+      label,
+      command,
+      connected,
+      trustPrompt,
+      enablePrompt ? null,
+    }:
+    pkgs.writeShellApplication {
+      name = "${label}-remote-start";
+      runtimeInputs = [
+        rexPkg
+        pkgs.coreutils
+        pkgs.gawk
+        pkgs.gnugrep
+        pkgs.getent
+      ];
+      text = ''
+        # Rex 서버가 뜰 때까지 기다림(새 서버를 따로 띄우지 않음)
+        for _ in $(seq 60); do rex --autostart=false server status >/dev/null 2>&1 && break; sleep 1; done
+        # 부팅 직후 네트워크가 올라올 때까지 기다림
+        for _ in $(seq 120); do getent hosts google.com >/dev/null && break; sleep 1; done
 
-      ids=$(rex --autostart=false ls | awk 'NR>1 && $1=="claude" {print $2}')
-      for id in $ids; do
-        if rex --autostart=false capture -s "$id" | grep -q "Connected"; then
-          echo "이미 연결된 Remote Control 세션이 있습니다: $id"; exit 0
-        fi
-        echo "연결되지 않은 세션 정리: $id"
-        rex --autostart=false kill "$id"
-      done
+        ids=$(rex --autostart=false ls | awk 'NR>1 && $1=="${label}" {print $2}')
+        for id in $ids; do
+          if timeout 10 rex --autostart=false capture -s "$id" | grep -q "${connected}"; then
+            echo "이미 연결된 세션이 있습니다: $id"; exit 0
+          fi
+          echo "연결되지 않은 세션 정리: $id"
+          rex --autostart=false kill "$id"
+        done
 
-      mkdir -p "$HOME/work"
-      sid=$(rex --autostart=false new claude --cwd "$HOME/work" --keep-open -- claude remote-control --name wally-server | sed -n 's/^session://p')
-      echo "Rex 세션 생성: $sid"
+        mkdir -p "$HOME/work"
+        sid=$(rex --autostart=false new ${label} --cwd "$HOME/work" --keep-open -- ${command} | sed -n 's/^session://p')
+        echo "Rex 세션 생성: $sid"
 
-      # 처음 실행 때 나오는 "Enable Remote Control? (y/n)" 확인에는 y로 답합니다(2026-12-13 사용자 동의)
-      for _ in $(seq 120); do
-        screen=$(rex --autostart=false capture -s "$sid")
-        if grep -q "Connected" <<<"$screen"; then echo "Remote Control 연결됨"; exit 0; fi
-        if tail -n 3 <<<"$screen" | grep -q "Enable Remote Control? (y/n) *$"; then
-          rex --autostart=false send -s "$sid" $'y\n'
-        fi
-        if tail -n 3 <<<"$screen" | grep -q "\[y/N\] *$"; then
-          echo "폴더 신뢰 확인이 떠 있습니다. Rex로 붙어서 직접 답해 주세요"; exit 1
-        fi
-        sleep 1
-      done
-      echo "2분 안에 연결되지 않았습니다. rex capture -s $sid 로 화면을 확인하세요"; exit 1
-    '';
+        for _ in $(seq 120); do
+          screen=$(timeout 10 rex --autostart=false capture -s "$sid" || true)
+          if grep -q "${connected}" <<<"$screen"; then echo "원격 조종 연결됨"; exit 0; fi
+          if grep -q "${trustPrompt}" <<<"$screen"; then
+            echo "폴더 신뢰 확인이 떠 있습니다. Rex로 붙어서 직접 답해 주세요"; exit 1
+          fi
+          ${lib.optionalString (enablePrompt != null) ''
+            if tail -n 3 <<<"$screen" | grep -q "${enablePrompt}"; then
+              rex --autostart=false send -s "$sid" $'y\n'
+            fi
+          ''}
+          sleep 1
+        done
+        echo "2분 안에 연결되지 않았습니다. rex capture -s $sid 로 화면을 확인하세요"; exit 1
+      '';
+    };
+
+  remoteSessions = {
+    # Claude Code Remote Control. 첫 실행의 "Enable Remote Control? (y/n)"에는 y로 답합니다(2026-12-13 사용자 동의)
+    claude = mkRemoteStart {
+      label = "claude";
+      command = "claude remote-control --name wally-server";
+      connected = "Connected";
+      trustPrompt = "\\[y/N\\] *$";
+      enablePrompt = "Enable Remote Control? (y/n) *$";
+    };
+    # Antigravity CLI 원격 조종(antigravity.google.com에서 이어받기)
+    agy = mkRemoteStart {
+      label = "agy";
+      command = "agy --remote-control";
+      connected = "Remote control on";
+      trustPrompt = "trust this folder";
+    };
+  };
+
+  mkRemoteService = label: start: {
+    description = "Rex 세션 안에 ${label} 원격 조종 띄우기";
+    wantedBy = [ "default.target" ];
+    after = [ "rex-server.service" ];
+    requires = [ "rex-server.service" ];
+    unitConfig.ConditionUser = "wally";
+    environment.PATH = lib.mkForce userPath;
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${start}/bin/${label}-remote-start";
+    };
   };
 in
 {
@@ -60,7 +102,8 @@ in
   # 로그인하지 않아도 부팅 때 wally의 사용자 서비스가 뜨고, SSH가 끊겨도 세션이 남습니다
   users.users.wally.linger = true;
 
-  systemd.user.services.rex-server = {
+  systemd.user.services = {
+    rex-server = {
     description = "Rex 개인 서버";
     wantedBy = [ "default.target" ];
     unitConfig.ConditionUser = "wally";
@@ -70,19 +113,10 @@ in
       Restart = "on-failure";
       RestartSec = 5;
     };
-  };
-
-  systemd.user.services.claude-remote-control = {
-    description = "Rex 세션 안에 Claude Remote Control 띄우기";
-    wantedBy = [ "default.target" ];
-    after = [ "rex-server.service" ];
-    requires = [ "rex-server.service" ];
-    unitConfig.ConditionUser = "wally";
-    environment.PATH = lib.mkForce userPath;
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      ExecStart = "${startRemoteControl}/bin/claude-remote-control-start";
     };
-  };
+  }
+  # 서비스 이름은 기존과 맞춰 claude-remote-control, agy-remote-control
+  // lib.mapAttrs' (
+    label: start: lib.nameValuePair "${label}-remote-control" (mkRemoteService label start)
+  ) remoteSessions;
 }
