@@ -40,6 +40,8 @@ command:
   - |
     set -e
     if [ -x /usr/local/bin/plate-idp-api ]; then
+      # 시드에는 IDP 기본 콜백을 유지하고 API 실행 시에만 Core 콜백을 추가한다.
+      export OIDC_SWAGGER_REDIRECT_URI=https://stg.onjitda.com/api/oauth2-redirect.html
       exec /usr/local/bin/plate-idp-api
     fi
     sed -i "s|globalThis\\['__dirname'\\].*|globalThis['__dirname'] = __dirname;|" /app/packages/be-prisma/dist/src/generated/client/client.js
@@ -47,6 +49,11 @@ command:
 args: []
 
 extraEnv:
+  # Swagger UI와 명세를 스테이징에서 제공한다.
+  - name: DEPLOY_ENV
+    value: stg
+  - name: SWAGGER_ENABLED
+    value: "true"
   # DB 차트의 첫 인증서 발급 전에도 구형 이미지는 동작한다. Rust는 원격 DB에 TLS를 강제한다.
   - name: DATABASE_TLS_CA_PEM
     valueFrom:

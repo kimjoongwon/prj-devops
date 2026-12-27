@@ -34,6 +34,13 @@ ingress:
   hosts:
     - host: stg.onjitda.com
       paths:
+        - path: /api-json
+          pathType: Exact
+          backend:
+            service:
+              name: backend
+              port:
+                number: 80
         # 전체 루트 -> 기본 진입 서비스
         - path: /
           pathType: Prefix
@@ -89,6 +96,13 @@ ingress:
                 number: 80
     - host: idp-stg.onjitda.com
       paths:
+        - path: /api-json
+          pathType: Exact
+          backend:
+            service:
+              name: idp-api-stg
+              port:
+                number: 80
         - path: /api
           pathType: Exact
           backend:
