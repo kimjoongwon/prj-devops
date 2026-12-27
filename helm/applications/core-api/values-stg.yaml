@@ -22,10 +22,10 @@ core-api:
   resources:
     limits:
       cpu: 500m
-      memory: 1Gi
+      memory: 512Mi
     requests:
       cpu: 200m
-      memory: 512Mi
+      memory: 128Mi
 
 # Staging 환경 시크릿
 appSecrets:
