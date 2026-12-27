@@ -47,6 +47,11 @@ migrationJob:
       node_modules/.bin/tsx data-migrate.ts
 
 extraEnv:
+  # Core에서도 운영용 HTTPS·쿠키 검사를 유지하고 스테이징 문서만 연다.
+  - name: DEPLOY_ENV
+    value: stg
+  - name: SWAGGER_ENABLED
+    value: "true"
   # DB 차트의 첫 인증서 발급 전에도 구형 이미지는 동작한다. Rust는 원격 DB에 TLS를 강제한다.
   - name: DATABASE_TLS_CA_PEM
     valueFrom:
