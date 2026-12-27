@@ -11,10 +11,10 @@ idp-api:
   resources:
     limits:
       cpu: 500m
-      memory: 1Gi
+      memory: 256Mi
     requests:
       cpu: 200m
-      memory: 512Mi
+      memory: 128Mi
 
 appSecrets:
   enabled: true
