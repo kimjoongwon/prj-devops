@@ -17,3 +17,11 @@ postgresql:
 
 persistence:
   size: 5Gi
+
+tls:
+  enabled: true
+  autoGenerate: true
+  createCA: true
+  secretName: plate-db-stg-tls
+  # 기존 Node와 다른 DB 소비자의 전환 및 롤백 동안 비TLS 연결에도 암호 인증을 요구한다.
+  allowNonTLS: true

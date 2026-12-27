@@ -3,8 +3,49 @@ apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
   name: {{ include "plate-db.tlsIssuerName" . }}
+  {{- if .Values.tls.createCA }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+  {{- end }}
   labels:
     {{- include "plate-db.labels" . | nindent 4 }}
 spec:
   selfSigned: {}
+{{- if .Values.tls.createCA }}
+{{- $ca := include "plate-db.tlsCAName" . }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $ca }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  labels:
+    {{- include "plate-db.labels" . | nindent 4 }}
+spec:
+  isCA: true
+  commonName: {{ $ca }}
+  secretName: {{ $ca }}
+  duration: 87600h
+  renewBefore: 13140h
+  privateKey:
+    algorithm: RSA
+    size: 3072
+    rotationPolicy: Never
+  issuerRef:
+    name: {{ include "plate-db.tlsIssuerName" . }}
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ $ca }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    {{- include "plate-db.labels" . | nindent 4 }}
+spec:
+  ca:
+    secretName: {{ $ca }}
+{{- end }}
 {{- end }}

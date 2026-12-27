@@ -32,6 +32,14 @@
 
 `push-router`는 main push만 받으므로 stg 머지만으로 빌드를 시작하지 않습니다.
 
+### Core·IDP의 Rust 전환
+
+1. `prj-deploy/main`의 기존 이미지 태그와 현재 파드의 태그를 대조하고 롤백 대상으로 기록합니다. [스테이징 DB 전환](../helm/applications/plate-db/README.md) 시 단일 파드가 재시작되므로 백업과 복구 경로를 확인한 뒤 점검 시간에 진행합니다.
+2. 전환용 차트를 먼저 반영합니다. Core·IDP의 PreSync는 새 이미지에서 `plate-db deploy`를 실행하고, 기존 이미지에서는 Prisma 명령을 유지합니다. IDP도 이미지 안의 실행 파일을 확인해 기동합니다. 차트 반영 직후에는 두 API 모두 이전 이미지로 동작해야 합니다.
+3. DB 인증서 두 개가 Ready이고 기존 API가 재접속하는지 확인합니다. DB 서비스 DNS로 호스트 이름과 인증서를 검증한 다음에만 API 빌드를 시작합니다. 스테이징은 `DATABASE_TLS_CA_PEM`으로 공개 CA를 전달합니다. Rust는 이 값이 있으면 연결 문자열에 `sslmode`가 없어도 TLS를 강제합니다.
+4. Core와 IDP의 stg 잡을 하나씩 실행해 각 태그, PreSync 성공, ArgoCD 동기화, 실제 파드의 `/readyz`와 DB 세션의 TLS 사용을 확인합니다. 로그인과 테스트 메일 수신도 확인합니다. `SMTP_TEST_INBOX`는 스테이징 Mailpit 전용입니다.
+5. 실패하면 다음 빌드를 중단하고 영향을 받은 API 태그를 검증된 이전 이미지로 되돌립니다. 기존 이미지도 전환용 차트를 사용할 수 있습니다. 스키마 이력과 PVC는 유지합니다. 전환과 롤백 기간이 끝나면 API 차트 담당이 Node 분기를 제거하고 DB 담당이 기존 클라이언트의 TLS 사용을 확인한 뒤 `allowNonTLS`를 끕니다.
+
 ## 인그레스·DB
 
 - `stg.onjitda.com/`, `/admin` → admin-web; `/api` → core-api 및 IDP 인증 경로.
