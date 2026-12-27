@@ -13,6 +13,11 @@ spec:
       {{- include "plate-db.selectorLabels" . | nindent 6 }}
   template:
     metadata:
+      {{- if and .Values.tls.enabled .Values.tls.createCA }}
+      annotations:
+        # subPath로 탑재한 인증 규칙은 파일 변경만으로 갱신되지 않는다.
+        checksum/pg-hba: {{ include (print $.Template.BasePath "/configmap-pg-hba.yaml") . | sha256sum }}
+      {{- end }}
       labels:
         {{- include "plate-db.labels" . | nindent 8 }}
     spec:

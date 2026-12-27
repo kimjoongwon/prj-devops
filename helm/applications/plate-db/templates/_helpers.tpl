@@ -60,3 +60,7 @@ TLS Certificate 이름
 {{- define "plate-db.tlsCertificateName" -}}
 {{- printf "%s-tls" (include "plate-db.name" .) }}
 {{- end }}
+
+{{- define "plate-db.tlsCAName" -}}
+{{- printf "%s-ca" (include "plate-db.name" .) }}
+{{- end }}

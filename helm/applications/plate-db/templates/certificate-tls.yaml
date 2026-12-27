@@ -3,6 +3,10 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: {{ include "plate-db.tlsCertificateName" . }}
+  {{- if .Values.tls.createCA }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  {{- end }}
   labels:
     {{- include "plate-db.labels" . | nindent 4 }}
 spec:
@@ -10,8 +14,16 @@ spec:
   # cert-manager v1.16+는 commonName 미지정 시 subject DN을 비운 인증서를 발급하고,
   # Java(JDBC/DataGrip)는 issuer DN이 빈 인증서를 TLS 핸드셰이크에서 파싱하지 못한다(08006 bad_certificate).
   commonName: {{ include "plate-db.name" . }}
+  {{- if .Values.tls.createCA }}
+  duration: 8760h
+  renewBefore: 2160h
+  {{- end }}
   issuerRef:
+    {{- if .Values.tls.createCA }}
+    name: {{ include "plate-db.tlsCAName" . }}
+    {{- else }}
     name: {{ include "plate-db.tlsIssuerName" . }}
+    {{- end }}
     kind: Issuer
   privateKey:
     algorithm: RSA

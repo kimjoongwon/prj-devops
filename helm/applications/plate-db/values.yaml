@@ -50,6 +50,8 @@ tls:
   secretName: ""
   autoGenerate: false
   host: ""
+  createCA: false
+  allowNonTLS: false
 
 # Startup/Liveness/Readiness Probe
 probes:
