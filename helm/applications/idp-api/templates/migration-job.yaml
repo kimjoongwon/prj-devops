@@ -24,7 +24,7 @@ spec:
         {{- end }}
         app.kubernetes.io/component: migration
     spec:
-      restartPolicy: OnFailure
+      restartPolicy: {{ .Values.migrationJob.restartPolicy | default "OnFailure" }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
