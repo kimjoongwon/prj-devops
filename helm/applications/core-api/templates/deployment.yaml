@@ -1,6 +1,13 @@
 # Core API Backend Deployment 템플릿
 # 백엔드 애플리케이션(port 3006)을 Kubernetes 클러스터에 배포
 
+{{- $runtime := .Values }}
+{{- $env := .Values.extraEnv }}
+{{- if and .Values.rust (ne (index .Values "core-api" "image" "tag") .Values.rust.legacyNodeTag) }}
+{{- $runtime = .Values.rust }}
+{{- $env = concat $env $runtime.extraEnv }}
+{{- end }}
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -38,6 +45,14 @@ spec:
         - name: {{ include "core-api.name" . }}
           image: "{{ index .Values "core-api" "image" "repository" }}:{{ index .Values "core-api" "image" "tag" | default .Chart.AppVersion }}"
           imagePullPolicy: {{ index .Values "core-api" "image" "pullPolicy" }}
+          {{- with $runtime.command }}
+          command:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $runtime.args }}
+          args:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - name: http
               containerPort: {{ index .Values "core-api" "port" }}
@@ -46,7 +61,7 @@ spec:
           startupProbe:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with index .Values "core-api" "probes" "readiness" }}
+          {{- with $runtime.readinessProbe | default (index .Values "core-api" "probes" "readiness") }}
           readinessProbe:
             {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -54,7 +69,7 @@ spec:
           livenessProbe:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with .Values.extraEnv }}
+          {{- with $env }}
           env:
             {{- toYaml . | nindent 12 }}
           {{- end }}

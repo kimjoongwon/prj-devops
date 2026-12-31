@@ -1,3 +1,9 @@
+{{- $runtime := .Values }}
+{{- $env := .Values.extraEnv }}
+{{- if and .Values.rust (ne (index .Values "idp-api" "image" "tag") .Values.rust.legacyNodeTag) }}
+{{- $runtime = .Values.rust }}
+{{- $env = concat $env $runtime.extraEnv }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -35,11 +41,11 @@ spec:
         - name: {{ include "idp-api.name" . }}
           image: "{{ index .Values "idp-api" "image" "repository" }}:{{ index .Values "idp-api" "image" "tag" | default .Chart.AppVersion }}"
           imagePullPolicy: {{ index .Values "idp-api" "image" "pullPolicy" }}
-          {{- with .Values.command }}
+          {{- with $runtime.command }}
           command:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with .Values.args }}
+          {{- with $runtime.args }}
           args:
             {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -51,7 +57,7 @@ spec:
           startupProbe:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with index .Values "idp-api" "probes" "readiness" }}
+          {{- with $runtime.readinessProbe | default (index .Values "idp-api" "probes" "readiness") }}
           readinessProbe:
             {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -59,7 +65,7 @@ spec:
           livenessProbe:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with .Values.extraEnv }}
+          {{- with $env }}
           env:
             {{- toYaml . | nindent 12 }}
           {{- end }}

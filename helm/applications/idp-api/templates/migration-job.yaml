@@ -1,8 +1,10 @@
-{{- if .Values.migrationJob.enabled }}
+{{- $legacyNode := and .Values.rust (eq (index .Values "idp-api" "image" "tag") .Values.rust.legacyNodeTag) }}
+{{- if and .Values.migrationJob.enabled (not $legacyNode) }}
+{{- $jobName := printf "%s-migration" (include "idp-api.name" .) | trunc 63 | trimSuffix "-" }}
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ printf "%s-migration" (include "idp-api.name" .) | trunc 63 | trimSuffix "-" }}
+  name: {{ $jobName }}
   labels:
     {{- include "idp-api.labels" . | nindent 4 }}
     app.kubernetes.io/component: migration
@@ -15,10 +17,14 @@ spec:
   template:
     metadata:
       labels:
+        {{- if .Values.rust }}
+        app.kubernetes.io/name: {{ $jobName }}
+        {{- else }}
         {{- include "idp-api.selectorLabels" . | nindent 8 }}
+        {{- end }}
         app.kubernetes.io/component: migration
     spec:
-      restartPolicy: OnFailure
+      restartPolicy: {{ .Values.migrationJob.restartPolicy | default "OnFailure" }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -42,7 +48,7 @@ spec:
             {{- toYaml .Values.migrationJob.command | nindent 12 }}
           args:
             {{- toYaml .Values.migrationJob.args | nindent 12 }}
-          {{- with .Values.extraEnv }}
+          {{- with concat .Values.extraEnv (.Values.migrationJob.extraEnv | default list) }}
           env:
             {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -66,9 +72,9 @@ spec:
             - name: otel-ai
               mountPath: /otel-ai
           {{- end }}
-{{- end }}
       {{- if and .Values.otel .Values.otel.enabled }}
       volumes:
         - name: otel-ai
           emptyDir: {}
       {{- end }}
+{{- end }}
