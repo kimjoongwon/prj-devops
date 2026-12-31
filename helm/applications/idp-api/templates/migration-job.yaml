@@ -1,4 +1,5 @@
-{{- if .Values.migrationJob.enabled }}
+{{- $legacyNode := and .Values.rust (eq (index .Values "idp-api" "image" "tag") .Values.rust.legacyNodeTag) }}
+{{- if and .Values.migrationJob.enabled (not $legacyNode) }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -42,7 +43,7 @@ spec:
             {{- toYaml .Values.migrationJob.command | nindent 12 }}
           args:
             {{- toYaml .Values.migrationJob.args | nindent 12 }}
-          {{- with .Values.extraEnv }}
+          {{- with concat .Values.extraEnv (.Values.migrationJob.extraEnv | default list) }}
           env:
             {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -66,9 +67,9 @@ spec:
             - name: otel-ai
               mountPath: /otel-ai
           {{- end }}
-{{- end }}
       {{- if and .Values.otel .Values.otel.enabled }}
       volumes:
         - name: otel-ai
           emptyDir: {}
       {{- end }}
+{{- end }}

@@ -29,6 +29,43 @@ core-api:
 appSecrets:
   enabled: true
   secretName: app-env-secrets
+
+# 배포 태그는 prj-deploy가 소유한다. 기존 Node 이미지에는 시작 명령과 환경을
+# 그대로 두고 PreSync를 생략한다. 롤백 기간 종료 후 API 차트에서 분기를 제거한다.
+rust:
+  legacyNodeTag: "027a266b8e60"
+  # 기존 Secret의 Prisma 전용 옵션만 제거한다. CA가 설정된 Rust는 TLS와 호스트 이름을 검증한다.
+  command: &rustCommand
+    - /bin/sh
+    - -ec
+    - |
+      export DATABASE_URL="${DATABASE_URL%\?sslmode=no-verify}"
+      export DIRECT_URL="${DIRECT_URL%\?sslmode=no-verify}"
+      exec "$@"
+    - --
+  args: ["/usr/local/bin/plate-core-api"]
+  extraEnv:
+    - &databaseTls
+      name: DATABASE_TLS_CA_PEM
+      valueFrom:
+        secretKeyRef:
+          name: plate-db-server-tls
+          key: ca.crt
+
+# 운영 기준 데이터에 필요한 관리자와 OIDC 클라이언트 설정은 IDP Secret에 있다.
+migrationJob:
+  workingDir: /app
+  command: *rustCommand
+  args: ["/usr/local/bin/plate-db", "deploy"]
+  appSecretName: idp-api-env-secrets
+  extraEnv:
+    - *databaseTls
+    - name: BOOTSTRAP_ADMIN_PHONE
+      valueFrom:
+        secretKeyRef:
+          name: idp-api-env-secrets
+          key: LOCAL_BOOTSTRAP_ADMIN_PHONE
+
 # 서비스별 APM 식별자와 신규 runtime-security 계약 환경변수
 extraEnv:
   - name: OTEL_SERVICE_NAME

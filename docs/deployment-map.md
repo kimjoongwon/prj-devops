@@ -60,6 +60,13 @@ ArgoCD는 `prj-devops`의 `values.yaml → values-<env>.yaml → $values/<env>/<
 동일 태그를 전달하면 범프는 no-op입니다. 강제 재배포와 같은 의미가 아닙니다.
 이전 이미지로 되돌리려면 [롤백 가이드](jenkins-gitops-image-bump.md#롤백)를 따릅니다.
 
+### 운영 Core·IDP의 Rust 전환
+
+- `values-prod.yaml`의 `rust.legacyNodeTag`는 전환 직전의 Node 이미지 한 개를 구분한다. 이 태그에서는 기존 Deployment와 Service를 유지하고 PreSync를 생략한다. 다른 운영 태그에는 Rust API와 `plate-db`가 모두 있어야 한다. 롤백 기간이 끝나면 API 차트 담당이 Node 분기를 제거한다.
+- Rust API와 PreSync는 기존 DB 주소 끝의 `?sslmode=no-verify`만 제거하고 `plate-db-server-tls`의 `ca.crt`로 서버 이름과 인증서를 검증한다. 운영 DB는 자체 서명 인증서를 파드 시작 시 복사한다. 전환 및 인증서 갱신 시 실제 DB의 인증서와 Secret이 일치하는지 확인하고 갱신한 인증서를 읽도록 DB와 API의 재시작 순서를 조율한다.
+- 두 PreSync는 `idp-api-env-secrets`와 `infra-env-secrets`를 사용한다. 운영 관리자 전화번호는 IDP의 `LOCAL_BOOTSTRAP_ADMIN_PHONE`에서 `BOOTSTRAP_ADMIN_PHONE`으로 전달한다. 최초 전환 전 백업, `plate-db status`, 관리자와 OIDC 클라이언트 설정, 기존 가입 인증 요청과 약관 데이터의 처리 범위를 확인한다.
+- 새 태그는 PreSync에서 `plate-db deploy`를 실행한다. 적용 후 각 API의 `/readyz`, DB의 TLS 세션과 로그인을 확인한다. 기존 태그로 돌아가도 DB 변경은 유지된다. 가입 인증과 약관 스키마가 바뀐 뒤에는 Node 이미지 단독 롤백으로 해당 기능을 복구할 수 없다.
+
 ## ArgoCD와 도메인
 
 부모 [`frontend-web-apps`](../environments/argocd/app-of-apps.yaml)는 `*.yaml`을 재귀 포함하며
