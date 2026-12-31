@@ -1,9 +1,10 @@
 {{- $legacyNode := and .Values.rust (eq (index .Values "core-api" "image" "tag") .Values.rust.legacyNodeTag) }}
 {{- if and .Values.migrationJob.enabled (not $legacyNode) }}
+{{- $jobName := printf "%s-migration" (include "core-api.name" .) | trunc 63 | trimSuffix "-" }}
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ printf "%s-migration" (include "core-api.name" .) | trunc 63 | trimSuffix "-" }}
+  name: {{ $jobName }}
   labels:
     {{- include "core-api.labels" . | nindent 4 }}
     app.kubernetes.io/component: migration
@@ -16,7 +17,11 @@ spec:
   template:
     metadata:
       labels:
+        {{- if .Values.rust }}
+        app.kubernetes.io/name: {{ $jobName }}
+        {{- else }}
         {{- include "core-api.selectorLabels" . | nindent 8 }}
+        {{- end }}
         app.kubernetes.io/component: migration
     spec:
       restartPolicy: OnFailure

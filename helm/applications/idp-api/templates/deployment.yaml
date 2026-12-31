@@ -57,7 +57,7 @@ spec:
           startupProbe:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with index .Values "idp-api" "probes" "readiness" }}
+          {{- with $runtime.readinessProbe | default (index .Values "idp-api" "probes" "readiness") }}
           readinessProbe:
             {{- toYaml . | nindent 12 }}
           {{- end }}

@@ -32,6 +32,13 @@ rust:
       exec "$@"
     - --
   args: ["/usr/local/bin/plate-idp-api"]
+  readinessProbe:
+    httpGet:
+      path: /readyz
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
   extraEnv:
     - &databaseTls
       name: DATABASE_TLS_CA_PEM
